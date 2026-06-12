@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zoho Analytics — Forecast & Scenario Analysis v22</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* ── Reset ─────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#212121;background:#f0f2f5;height:100vh;overflow:hidden}
+
+/* ── Top Nav ───────────────────────────────────────────────────── */
+.za-nav{height:46px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;z-index:50;position:relative}
+.za-logo{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#1565c0}
+.za-logo-mark{width:24px;height:24px;background:linear-gradient(135deg,#1565c0,#42a5f5);border-radius:5px;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.za-sep{width:1px;height:20px;background:#e0e0e0}
+.za-crumb{font-size:12px;color:#757575}
+.za-crumb b{color:#212121;font-weight:600}
+.ml-auto{margin-left:auto}
+.za-vm-btn{background:#1565c0;color:#fff;border:none;padding:6px 14px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer}
+.za-vm-btn:hover{background:#0d47a1}
+.za-icon-btn{width:28px;height:28px;border:1px solid #e0e0e0;border-radius:4px;background:#fff;color:#616161;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px}
+.za-icon-btn:hover{background:#f5f5f5}
+
+/* ── Native Zoho chrome ─────────────────────────────────────────── */
+.zoho-app{display:flex;height:100vh;overflow:hidden}
+.rail{width:56px;background:#fff;border-right:1px solid #ebebeb;display:flex;flex-direction:column;align-items:center;padding:0 0 8px;gap:1px;flex-shrink:0;overflow:hidden}
+.rail-logo{width:56px;height:46px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(135deg,#e53935 0%,#fb8c00 50%,#fdd835 100%);margin-bottom:6px;font-family:Georgia,serif}
+.rail-item{width:48px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:8.5px;line-height:1.05;color:#5f6368;cursor:pointer;border-radius:7px;text-align:center}
+.rail-item:hover{background:#f5f5f5}
+.rail-item.active{color:#c62828;background:#fdecea}
+.rail-item .ic{font-size:15px;line-height:1}
+.rail-spacer{flex:1}
+.zoho-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:46px;border-bottom:1px solid #ebebeb;background:#fff;display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.top-home{font-size:13px;color:#3c4043;font-weight:600;cursor:pointer}
+.top-ws{font-size:13px;color:#3c4043;cursor:pointer}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:15px}
+.top-edition{text-align:right;line-height:1.15}
+.top-edition .ed{font-size:11px;color:#5f6368}
+.top-edition .sub{font-size:10px;color:#2962ff;font-weight:700;letter-spacing:.02em}
+.top-ic{font-size:14px;color:#5f6368;cursor:pointer}
+.avatar{width:28px;height:28px;border-radius:50%;background:#5b6bc0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.content-row{flex:1;display:flex;overflow:hidden;min-height:0}
+.work-col{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tabbar{height:34px;background:#eef0f3;border-bottom:1px solid #e0e0e0;display:flex;align-items:flex-end;padding:0 8px;gap:3px;flex-shrink:0}
+.ztab{display:flex;align-items:center;gap:7px;padding:6px 13px;font-size:12px;color:#5f6368;background:#e2e5e9;border:1px solid #d8dce1;border-bottom:none;border-radius:7px 7px 0 0;cursor:pointer;margin-bottom:-1px}
+.ztab.active{background:#fff;color:#202124;font-weight:600}
+.ztab .tc{font-size:11px}
+.ztab .x{color:#9aa0a6;font-size:11px}
+.ztab .x:hover{color:#5f6368}
+.report-hdr{height:48px;background:#fff;border-bottom:1px solid #ebebeb;display:flex;align-items:center;padding:0 16px;gap:11px;flex-shrink:0}
+.rh-title{font-size:16px;font-weight:600;color:#202124}
+.rh-ic{font-size:13px;color:#5f6368;cursor:pointer}
+.rh-ic:hover{color:#202124}
+.rh-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+/* ── Chart Builder Body ─────────────────────────────────────────── */
+.za-body{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.za-toolbar{height:36px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;padding:0 12px;gap:5px;flex-shrink:0}
+.tb-btn{background:none;border:none;padding:4px 10px;border-radius:3px;font-size:12px;color:#424242;cursor:pointer;height:28px;display:flex;align-items:center;gap:4px}
+.tb-btn:hover{background:#f5f5f5}
+.tb-sep{width:1px;height:18px;background:#e0e0e0;margin:0 3px}
+.tb-icon{width:26px;height:26px;border:none;background:none;border-radius:3px;cursor:pointer;color:#616161;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tb-icon:hover{background:#f5f5f5}
+.tb-icon.active{background:#e3f2fd;color:#1565c0}
+
+/* Analysis dropdown */
+.an-wrap{position:relative;margin-left:auto}
+.an-btn{background:#fff;border:1px solid #1565c0;color:#1565c0;padding:4px 12px;border-radius:3px;font-size:12px;font-weight:600;cursor:pointer;height:28px;display:flex;align-items:center;gap:5px}
+.an-btn:hover{background:#e3f2fd}
+.an-menu{position:absolute;top:calc(100% + 3px);right:0;background:#fff;border:1px solid #e0e0e0;border-radius:5px;box-shadow:0 4px 18px rgba(0,0,0,.13);min-width:250px;z-index:400;display:none;padding:4px 0}
+.an-menu.open{display:block}
+.an-item{padding:9px 14px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.an-item:hover{background:#f5f5f5}
+.an-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.an-title{font-size:13px;font-weight:500;color:#212121;display:flex;align-items:center;gap:6px}
+.an-sub{font-size:11px;color:#9e9e9e;margin-top:1px}
+.an-sep{height:1px;background:#f0f0f0;margin:3px 0}
+.new-tag{font-size:10px;font-weight:700;background:#e8f5e9;color:#2e7d32;border-radius:3px;padding:1px 5px}
+
+/* Content */
+.za-content{flex:1;display:flex;overflow:hidden}
+
+/* Column panel */
+.col-panel{width:210px;background:#fff;border-right:1px solid #e0e0e0;display:flex;flex-direction:column;flex-shrink:0}
+.col-panel-hdr{padding:9px 12px;font-size:11px;font-weight:600;color:#424242;border-bottom:1px solid #f0f0f0}
+.col-search{padding:6px 10px;border-bottom:1px solid #f0f0f0}
+.col-search input{width:100%;font-size:12px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 8px;outline:none}
+.col-list{flex:1;overflow-y:auto;padding:4px 0}
+.col-table{padding:4px 12px;font-size:11px;font-weight:700;color:#9e9e9e;letter-spacing:.03em}
+.col-row{padding:5px 12px 5px 20px;font-size:12px;color:#424242;cursor:pointer;display:flex;align-items:center;gap:6px}
+.col-row:hover{background:#f5f5f5}
+.col-row.sel{color:#1565c0}
+.col-chk{width:13px;height:13px;border:1px solid #bdbdbd;border-radius:2px;font-size:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.col-row.sel .col-chk{background:#1565c0;border-color:#1565c0;color:#fff}
+.col-type{font-size:10px;color:#9e9e9e;font-style:normal;width:14px;flex-shrink:0}
+
+/* Chart area */
+.chart-area{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.za-tabs{display:flex;border-bottom:1px solid #e0e0e0;padding:0 16px}
+.za-tab{padding:9px 12px;font-size:12px;color:#757575;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.za-tab.active{color:#1565c0;border-bottom-color:#1565c0;font-weight:600}
+.za-tab-count{font-size:10px;background:#f0f0f0;border-radius:10px;padding:1px 6px;margin-left:3px;color:#757575}
+.tab-right{margin-left:auto;padding:9px 0;font-size:12px;color:#1565c0;cursor:pointer}
+/* Axis band — X/Y · Color/Text/Size · Tooltip (laid out like the product) */
+.axis-band{display:flex;gap:22px;padding:11px 16px;border-bottom:1px solid #eee;flex-shrink:0;align-items:flex-start;flex-wrap:wrap}
+.axis-grp{display:flex;flex-direction:column;gap:7px}
+.axis-grp.xy{position:relative;min-width:280px}
+.axis-grp.tip{flex:1;min-width:190px}
+.axis-row{display:flex;align-items:flex-start;gap:8px}
+.axis-mini{display:flex;align-items:center;gap:8px}
+.axis-lbl{width:54px;font-size:12px;font-weight:500;color:#5f6368;padding-top:5px;flex-shrink:0;white-space:nowrap}
+.axis-stack{flex:1;display:flex;flex-direction:column;gap:4px}
+.axis-pill{display:flex;align-items:center;gap:4px;background:#e8f0fe;border:1px solid #aecbfa;border-radius:3px;padding:4px 7px;font-size:12px;color:#1a56c4;min-width:200px}
+.axis-pill .agg{font-size:10px;background:#fff;border:1px solid #aecbfa;border-radius:2px;padding:0 4px;margin-left:auto}
+.axis-pill .xbtn{cursor:pointer;color:#90caf9;font-size:12px}
+.axis-pill.time{background:#ede7f6;border-color:#b39ddb;color:#5e35b1}
+.axis-pill.time .agg{border-color:#b39ddb;color:#5e35b1}
+.axis-pill .role{font-size:9px;font-weight:700;border-radius:3px;padding:1px 6px}
+.axis-pill .role.target{background:#fff3e0;color:#e65100}
+.axis-pill .role.exo{background:#fce4ec;color:#c62828}
+.axis-aggicon{position:absolute;left:0;bottom:-2px;font-size:13px;color:#9e9e9e;cursor:pointer}
+.axis-drop{border:1px dashed #c4c4c4;border-radius:3px;padding:5px 10px;font-size:11px;color:#9e9e9e;background:#fafafa;cursor:pointer;min-width:150px}
+.axis-drop:hover{border-color:#1565c0;color:#1565c0}
+.axis-drop.tall{min-height:56px}
+.tip-lbl{font-size:11px;color:#5f6368;margin-bottom:5px}
+.chart-lower{flex:1;display:flex;overflow:hidden}
+.col-incl{padding:7px 12px;font-size:11px;color:#2962ff;cursor:pointer}
+.col-foot{padding:9px 12px;border-top:1px solid #f0f0f0;font-size:12px;color:#2962ff;cursor:pointer;flex-shrink:0}
+.col-foot:hover{text-decoration:underline}
+.canvas-area{flex:1;padding:18px 20px 14px;display:flex;flex-direction:column;overflow:hidden}
+.canvas-area canvas{flex:1;min-height:0}
+.chart-legend{width:185px;border-left:1px solid #e0e0e0;padding:12px;overflow-y:auto;flex-shrink:0}
+.leg-ttl{font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.leg-row{display:flex;align-items:center;gap:7px;margin-bottom:7px;cursor:pointer}
+.leg-row.off{opacity:.4}
+.leg-line{width:24px;height:3px;border-radius:2px;flex-shrink:0}
+.leg-line.dash{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 7px);height:2px}
+.leg-lbl{font-size:11px;color:#424242}
+
+/* ── Dimmer ─────────────────────────────────────────────────────── */
+.dimmer{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:100;display:none}
+.dimmer.on{display:block}
+
+/* ── Forecast Dialog ────────────────────────────────────────────── */
+.fd{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(1160px,97vw);max-height:92vh;background:#fff;border-radius:4px;box-shadow:0 8px 40px rgba(0,0,0,.22);z-index:200;display:none;flex-direction:column;overflow:hidden}
+.fd.on{display:flex}
+
+/* Mode banner (changes by entry point) */
+.mode-banner{padding:11px 20px;flex-shrink:0;display:none;border-bottom:2px solid}
+.mode-banner.on{display:block}
+.mode-banner.forecast{background:linear-gradient(135deg,#e3f2fd 0%,#e1f5fe 100%);border-bottom-color:#90caf9}
+.mode-banner.sa{background:linear-gradient(135deg,#e3f2fd 0%,#f3e5f5 100%);border-bottom-color:#ce93d8}
+.sb-top{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.sb-icon{font-size:18px}
+.sb-title{font-size:13px;font-weight:700}
+.mode-banner.forecast .sb-title{color:#1565c0}
+.mode-banner.sa .sb-title{color:#6a1b9a}
+.sb-hint{margin-left:auto;font-size:11px}
+.mode-banner.forecast .sb-hint{color:#1976d2}
+.mode-banner.sa .sb-hint{color:#8e24aa}
+.sb-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sb-step{display:flex;align-items:center;gap:5px;font-size:11px;color:#9e9e9e;padding:4px 10px;border-radius:20px;border:1px solid #e0e0e0;background:#fff;font-weight:500;white-space:nowrap}
+.sb-step.done{color:#2e7d32;border-color:#a5d6a7;background:#f1f8e9}
+.sb-step.active{color:#1565c0;border-color:#90caf9;background:#e3f2fd;font-weight:700}
+.mode-banner.sa .sb-step.active{color:#6a1b9a;border-color:#ce93d8;background:#f3e5f5}
+.sb-num{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;background:#e0e0e0;color:#757575;flex-shrink:0}
+.sb-step.done .sb-num{background:#81c784;color:#fff}
+.sb-step.active .sb-num{background:#1565c0;color:#fff}
+.mode-banner.sa .sb-step.active .sb-num{background:#8e24aa;color:#fff}
+.sb-arr{color:#bdbdbd;font-size:11px}
+
+/* Dialog header */
+.fd-hdr{padding:13px 20px 10px;border-bottom:1px solid #e0e0e0;display:flex;align-items:flex-start;flex-shrink:0}
+.fd-hdr-left{flex:1}
+.fd-hdr-left h2{font-size:14px;font-weight:700;color:#212121;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.fd-hdr-left p{font-size:11px;color:#9e9e9e}
+.fd-hdr-actions{display:flex;gap:5px;margin-top:2px}
+.fd-hbtn{width:24px;height:24px;border:none;background:none;cursor:pointer;color:#9e9e9e;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.fd-hbtn:hover{background:#f5f5f5;color:#424242}
+
+/* Body: table + WI panel */
+.fd-body{flex:1;display:flex;overflow:hidden;min-height:0}
+.fd-table-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.fd-scroll{flex:1;overflow-y:auto}
+
+/* Forecast table */
+.fc{width:100%;border-collapse:collapse;font-size:12px}
+.fc thead tr{background:#f5f7fa}
+.fc th{padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:#616161;white-space:nowrap;letter-spacing:.03em;border-bottom:1px solid #e0e0e0;border-right:1px solid #f0f0f0}
+.fc th:last-child{border-right:none}
+.fc tbody tr.fc-row{border-bottom:1px solid #f0f0f0;background:#fff}
+.fc tbody tr.fc-row:hover{background:#fafafa}
+.fc tbody tr.fc-row-wi{border-bottom:1px solid #f0f0f0;background:#faf2ff}
+.fc tbody tr.fc-row-wi:hover{background:#f6eaff}
+.fc td{padding:10px 10px;vertical-align:top;border-right:1px solid #f5f5f5}
+.fc td:last-child{border-right:none}
+
+/* Y Axis cell */
+.ya-name{font-size:12px;font-weight:700;color:#212121;margin-bottom:2px}
+.ya-sub{font-size:10px;color:#9e9e9e;margin-bottom:6px}
+.wi-row-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;background:#7b1fa2;color:#fff;border-radius:10px;padding:2px 9px;margin-bottom:4px}
+.btn-enable-wi{background:#fff;border:1px solid #7b1fa2;color:#7b1fa2;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.btn-enable-wi:hover{background:#f3e5f5}
+.btn-enable-wi.pulse{animation:pulse 1.6s ease-in-out infinite}
+.btn-enable-wi.disabled{border-color:#e0e0e0;color:#bdbdbd;cursor:not-allowed;background:#fafafa}
+.btn-enable-wi.disabled:hover{background:#fafafa}
+.btn-disable-wi{background:none;border:none;color:#e1bee7;font-size:10px;cursor:pointer;padding:2px;margin-left:2px}
+.btn-disable-wi:hover{color:#fff}
+.wi-constraint-note{font-size:10px;color:#bdbdbd;font-style:italic;margin-top:3px}
+.added-tag{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;color:#2e7d32;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:3px;padding:1px 5px;margin-top:5px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(123,31,162,.4)}50%{box-shadow:0 0 0 5px rgba(123,31,162,0)}}
+
+/* Factor cell — normal mode */
+.fc-fp-btn{font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 20px 4px 8px;color:#424242;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M0 0l4.5 5L9 0z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 6px center;cursor:pointer;min-width:95px;text-align:left;-webkit-appearance:none;white-space:nowrap}
+.fc-fp-btn.has-sel{background-color:#e8f5e9;border-color:#a5d6a7;color:#2e7d32}
+
+/* Factor cell — WI mode inline sections */
+.wi-factors{display:flex;flex-direction:column;gap:7px}
+.wi-fgroup{display:flex;flex-direction:column;gap:4px}
+.wi-fgroup-label{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.wi-fgroup-label.exo{color:#c62828}
+.wi-fgroup-label.endo{color:#2e7d32}
+.wi-fgroup-label .req{font-size:9px;font-weight:400;background:#fce4ec;color:#c62828;border-radius:3px;padding:0 4px;margin-left:4px;text-transform:none;letter-spacing:0}
+.wi-fgroup-label .opt{font-size:9px;font-weight:400;background:#e8f5e9;color:#2e7d32;border-radius:3px;padding:0 4px;margin-left:4px;text-transform:none;letter-spacing:0}
+.wi-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.wi-chip{display:flex;align-items:center;gap:3px;border-radius:3px;padding:2px 7px;font-size:10px;font-weight:500}
+.wi-chip.exo{background:#fce4ec;border:1px solid #f48fb1;color:#c62828}
+.wi-chip.endo{background:#e8f5e9;border:1px solid #a5d6a7;color:#2e7d32}
+.wi-chip .rm{cursor:pointer;opacity:.6;font-size:11px;line-height:1}
+.wi-chip .rm:hover{opacity:1}
+.wi-add-btn{font-size:10px;color:#7b1fa2;background:#f3e5f5;border:1px solid #ce93d8;border-radius:3px;padding:2px 7px;cursor:pointer;white-space:nowrap}
+.wi-add-btn:hover{background:#e1bee7}
+.wi-no-exo-warn{font-size:10px;color:#e65100;display:flex;align-items:center;gap:4px;background:#fff3e0;padding:3px 7px;border-radius:3px;border:1px solid #ffcc80}
+
+/* Y-column & Factor picker popups */
+.fp-popup{position:fixed;background:#fff;border:1px solid #e0e0e0;border-radius:4px;box-shadow:0 4px 18px rgba(0,0,0,.14);width:260px;z-index:600;display:none}
+.fp-popup.on{display:block}
+.yc-item{padding:9px 14px;cursor:pointer;display:flex;align-items:baseline;gap:0}
+.yc-item:hover{background:#f5f5f5}
+.yc-item.used{opacity:.45;cursor:not-allowed}
+.fp-search{padding:7px 10px;border-bottom:1px solid #f0f0f0}
+.fp-search input{width:100%;font-size:12px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 7px;outline:none}
+.fp-section-lbl{padding:5px 10px 3px;font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:5px}
+.fp-section-lbl .fp-req{font-size:9px;background:#fce4ec;color:#c62828;border-radius:3px;padding:0 5px;text-transform:none;letter-spacing:0;font-weight:600}
+.fp-section-lbl .fp-opt{font-size:9px;background:#e8f5e9;color:#2e7d32;border-radius:3px;padding:0 5px;text-transform:none;letter-spacing:0;font-weight:600}
+.fp-col{padding:6px 10px;font-size:12px;color:#424242;cursor:pointer;display:flex;align-items:center;gap:7px}
+.fp-col:hover{background:#f5f5f5}
+.fp-chk{width:14px;height:14px;border:1px solid #bdbdbd;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0}
+.fp-col.sel.exo .fp-chk{background:#c62828;border-color:#c62828;color:#fff}
+.fp-col.sel.endo .fp-chk{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.fp-type{font-size:9px;padding:1px 4px;border-radius:2px;font-weight:600;margin-left:auto}
+.fp-type.exo{background:#fce4ec;color:#c62828}
+.fp-type.endo{background:#e8f5e9;color:#2e7d32}
+.fp-footer{padding:8px 10px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end}
+
+/* Model cell */
+.model-badge{display:inline-flex;align-items:center;gap:4px;background:#e8eaf6;border:1px solid #9fa8da;border-radius:3px;padding:3px 8px;font-size:11px;font-weight:700;color:#283593}
+.model-badge.auto-plain{background:#f5f5f5;border-color:#e0e0e0;color:#424242;font-weight:500}
+.model-auto-note{font-size:10px;color:#7986cb;margin-top:3px}
+.model-change{font-size:10px;color:#1565c0;cursor:pointer;display:inline-block;margin-top:2px}
+.model-change:hover{text-decoration:underline}
+.seas-toggle{font-size:10px;color:#6a1b9a;margin-top:4px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.seas-toggle input{accent-color:#7b1fa2}
+
+/* Inline controls */
+.fc-num{font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 6px;width:46px;text-align:center;color:#424242}
+.fc-num:focus{outline:none;border-color:#1565c0}
+.fc-sel{font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 18px 4px 6px;color:#424242;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M0 0l4.5 5L9 0z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 5px center;-webkit-appearance:none;cursor:pointer}
+.fc-sel:focus{outline:none;border-color:#1565c0}
+.unit-lbl{font-size:10px;color:#9e9e9e;margin-left:2px}
+.inline-r{display:flex;align-items:center;gap:3px}
+
+/* More options cell */
+.more-cell{position:relative}
+.more-btn{width:27px;height:27px;border:1px solid #e0e0e0;border-radius:3px;background:#fff;cursor:pointer;color:#757575;font-size:15px;display:flex;align-items:center;justify-content:center}
+.more-btn:hover{background:#f5f5f5}
+.ls-popup{position:absolute;top:0;right:calc(100% + 6px);background:#fff;border:1px solid #e0e0e0;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.14);width:250px;z-index:500;padding:14px 16px;display:none}
+.ls-popup.on{display:block}
+.ls-ttl{font-size:12px;font-weight:700;color:#212121;margin-bottom:11px;display:flex;justify-content:space-between}
+.ls-lbl{font-size:10px;font-weight:600;color:#757575;display:block;margin-bottom:4px}
+.ls-inp{width:100%;font-size:12px;border:1px solid #e0e0e0;border-radius:3px;padding:5px 7px;outline:none;margin-bottom:10px}
+.ls-inp:focus{border-color:#1565c0}
+.ls-style-r{display:flex;gap:7px;align-items:center;margin-bottom:11px}
+.ls-style-sel{flex:1;font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:4px 5px}
+.ls-swatch{width:26px;height:26px;border-radius:3px;border:1px solid #e0e0e0;cursor:pointer;flex-shrink:0}
+.ls-addchart{display:flex;align-items:flex-start;gap:7px;background:#f1f8e9;border:1px solid #c5e1a5;border-radius:4px;padding:8px 10px;margin-bottom:11px;cursor:pointer}
+.ls-addchart input{margin-top:2px;accent-color:#2e7d32}
+.ls-addchart .lbl{font-size:11px;font-weight:600;color:#33691e}
+.ls-addchart .sub{font-size:10px;color:#7cb342;margin-top:1px}
+.ls-axisbox{border-top:1px dashed #e0e0e0;padding-top:9px;margin-bottom:9px}
+.ls-foot{display:flex;justify-content:flex-end;gap:6px}
+
+/* Delete row btn */
+.del-row-btn{background:none;border:none;cursor:pointer;color:#e53935;font-size:13px;padding:2px 4px;border-radius:3px}
+.del-row-btn:hover{background:#ffebee}
+
+/* Add forecast row */
+.fd-add-row{padding:8px 14px;border-bottom:1px solid #f0f0f0}
+.fd-add-btn{background:none;border:1px dashed #bdbdbd;border-radius:3px;padding:5px 12px;font-size:12px;color:#757575;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.fd-add-btn:hover{border-color:#1565c0;color:#1565c0;background:#f5f9ff}
+
+/* Footer checkboxes */
+.fd-checks{padding:10px 14px;border-bottom:1px solid #f0f0f0;display:flex;flex-wrap:wrap;gap:10px 22px}
+.fd-chk{display:flex;align-items:center;gap:5px;font-size:12px;color:#424242;cursor:pointer;user-select:none}
+.fd-chk input{accent-color:#1565c0;cursor:pointer}
+
+/* Dialog footer */
+.fd-foot{padding:11px 20px;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;border-top:1px solid #e0e0e0;background:#fff}
+.btn-cancel{background:#fff;border:1px solid #e0e0e0;color:#424242;padding:7px 18px;border-radius:3px;font-size:13px;cursor:pointer}
+.btn-cancel:hover{background:#f5f5f5}
+.btn-apply{background:#1565c0;color:#fff;border:none;padding:7px 20px;border-radius:3px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-apply:hover{background:#0d47a1}
+
+/* ── What-if Config Panel (right side of dialog) ─────────────────── */
+.wi-panel{width:0;overflow:hidden;flex-shrink:0;border-left:1px solid #e0e0e0;background:#faf5ff;transition:width .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.wi-panel.on{width:380px}
+.wi-panel-inner{min-width:380px;padding:16px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:13px}
+.wi-p-hdr{display:flex;justify-content:space-between;align-items:flex-start}
+.wi-p-title{font-size:13px;font-weight:700;color:#4a148c;display:flex;align-items:center;gap:6px}
+.wi-p-sub{font-size:11px;color:#7b1fa2;margin-top:2px;font-style:italic}
+.wi-p-close{background:none;border:none;cursor:pointer;color:#ce93d8;font-size:15px;border-radius:3px;padding:1px 3px}
+.wi-p-close:hover{background:#f3e5f5;color:#4a148c}
+.wi-applied{background:#f3e5f5;border:1px solid #ce93d8;border-radius:4px;padding:8px 11px;font-size:12px;color:#4a148c;font-weight:500;display:flex;align-items:center;gap:6px}
+.wi-sec-lbl{font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}
+.wi-name-inp{width:100%;font-size:13px;border:1px solid #e0e0e0;border-radius:3px;padding:7px 9px;outline:none;background:#fff}
+.wi-name-inp:focus{border-color:#7b1fa2;box-shadow:0 0 0 2px rgba(123,31,162,.1)}
+.wi-no-exo-msg{background:#fff3e0;border:1px solid #ffcc80;border-radius:4px;padding:10px 12px;font-size:12px;color:#e65100;display:flex;gap:8px}
+.wi-no-exo-msg .wi-no-exo-icon{font-size:16px;flex-shrink:0}
+
+/* Suggested / saved scenarios */
+.scn-chips{display:flex;flex-wrap:wrap;gap:6px}
+.scn-chip{font-size:11px;border:1px solid #ce93d8;background:#fff;color:#6a1b9a;border-radius:14px;padding:4px 11px;cursor:pointer;display:flex;align-items:center;gap:5px;font-weight:500}
+.scn-chip:hover{background:#f3e5f5}
+.scn-chip.active{background:#7b1fa2;border-color:#7b1fa2;color:#fff}
+.scn-chip .edit{font-size:10px;opacity:.6}
+.scn-chip .edit:hover{opacity:1}
+.scn-chip.new{border-style:dashed;color:#7b1fa2}
+
+/* Adjustment cards */
+.faj{background:#fff;border:1px solid #e0e0e0;border-radius:5px;padding:10px 12px;margin-bottom:8px}
+.faj.off{opacity:.5}
+.faj-top{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.faj-chk{accent-color:#7b1fa2}
+.faj-name{font-size:12px;font-weight:600;color:#424242;display:flex;align-items:center;gap:5px}
+.faj-exo-tag{font-size:10px;background:#fce4ec;color:#c62828;border:1px solid #f48fb1;border-radius:2px;padding:1px 5px}
+.faj-type-row{display:flex;gap:4px;margin-bottom:9px}
+.faj-type{flex:1;font-size:10px;text-align:center;border:1px solid #e0e0e0;border-radius:3px;padding:4px 2px;cursor:pointer;color:#616161;background:#fafafa}
+.faj-type.active{background:#7b1fa2;border-color:#7b1fa2;color:#fff;font-weight:700}
+.faj-row{display:flex;align-items:center;gap:7px}
+.faj-slider{flex:1;accent-color:#7b1fa2}
+.faj-val{font-size:12px;font-weight:700;color:#7b1fa2;width:52px;text-align:right;white-space:nowrap}
+.faj-labels{display:flex;justify-content:space-between;font-size:10px;color:#9e9e9e;margin-top:2px}
+.faj-perperiod{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.faj-perperiod input{width:42px;font-size:10px;border:1px solid #e0e0e0;border-radius:3px;padding:3px;text-align:center}
+.faj-influence{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:#757575}
+.faj-influence input{width:54px;font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:3px 5px;text-align:center}
+.faj-suggest{font-size:10px;color:#9e9e9e;margin-top:5px}
+.faj-suggest b{color:#7b1fa2}
+
+/* Save scenario form */
+.scn-save-box{background:#fff;border:1px dashed #ce93d8;border-radius:5px;padding:11px 12px;display:none}
+.scn-save-box.on{display:block}
+.scn-save-box input,.scn-save-box textarea{width:100%;font-size:12px;border:1px solid #e0e0e0;border-radius:3px;padding:6px 8px;outline:none;margin-bottom:8px;font-family:inherit}
+.scn-save-box textarea{resize:vertical;min-height:42px}
+.scn-save-foot{display:flex;gap:6px;justify-content:flex-end}
+.mini-btn{font-size:11px;padding:5px 12px;border-radius:3px;cursor:pointer;border:1px solid #e0e0e0;background:#fff;color:#424242}
+.mini-btn.primary{background:#7b1fa2;border-color:#7b1fa2;color:#fff;font-weight:600}
+.mini-btn.primary:hover{background:#4a148c}
+
+.wi-panel-foot{padding:12px 16px;border-top:1px solid #e0e0e0;background:#fff;display:flex;gap:8px;flex-shrink:0}
+.wi-panel-foot .wf-cancel{background:#fff;border:1px solid #e0e0e0;color:#424242;padding:6px 13px;border-radius:3px;font-size:12px;cursor:pointer}
+.wi-panel-foot .wf-apply{background:#7b1fa2;color:#fff;border:none;padding:6px 14px;border-radius:3px;font-size:12px;font-weight:600;cursor:pointer;flex:1}
+.wi-panel-foot .wf-apply:hover{background:#4a148c}
+.wi-panel-foot .wf-apply:disabled{background:#ce93d8;cursor:not-allowed}
+
+/* ── Model Picker Popup ─────────────────────────────────────────── */
+.mp-overlay{position:fixed;inset:0;z-index:700;display:none}
+.mp-overlay.on{display:block}
+.mp-dialog{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:5px;box-shadow:0 6px 28px rgba(0,0,0,.2);width:540px;z-index:800;padding:0;overflow:hidden}
+.mp-hdr{padding:14px 20px;border-bottom:1px solid #e0e0e0;display:flex;justify-content:space-between;align-items:center}
+.mp-hdr h3{font-size:14px;font-weight:700;color:#212121}
+.mp-body{padding:20px}
+.mp-radio-row{display:flex;gap:16px;margin-bottom:16px}
+.mp-radio{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.mp-radio input{accent-color:#1565c0}
+.mp-model-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.mp-tab{padding:6px 16px;border:1px solid #e0e0e0;border-radius:4px;font-size:12px;font-weight:500;color:#424242;cursor:pointer;background:#fff}
+.mp-tab:hover{background:#f5f5f5}
+.mp-tab.active{background:#1565c0;border-color:#1565c0;color:#fff;font-weight:700}
+.mp-tab.disabled{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+.mp-desc{font-size:12px;color:#64748b;margin-bottom:16px;min-height:28px}
+.mp-auto-note{background:#e3f2fd;border:1px solid #90caf9;border-radius:4px;padding:9px 12px;font-size:12px;color:#1565c0;margin-bottom:0}
+.mp-grouplbl{font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em;margin:2px 0 6px;width:100%}
+.mp-foot{padding:12px 20px;border-top:1px solid #e0e0e0;display:flex;justify-content:flex-end;gap:8px}
+
+/* ── View Mode ──────────────────────────────────────────────────── */
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.vm-nav{height:46px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.vm-back{background:none;border:1px solid #e0e0e0;color:#424242;padding:5px 11px;border-radius:3px;font-size:12px;cursor:pointer}
+.vm-back:hover{background:#f5f5f5}
+.vm-title{font-size:14px;font-weight:700;color:#212121}
+.vm-badge{font-size:11px;border-radius:3px;padding:2px 8px;font-weight:600}
+.vm-badge.forecast{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9}
+.vm-badge.whatif{background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8}
+.vm-editcfg{background:#7b1fa2;color:#fff;border:none;padding:6px 13px;border-radius:3px;font-size:12px;font-weight:600;cursor:pointer}
+.vm-editcfg:hover{background:#4a148c}
+.vm-body{flex:1;display:flex;overflow:hidden}
+.vm-chart-col{flex:1;display:flex;flex-direction:column;padding:18px 22px;overflow:hidden;gap:12px}
+.vm-cards{display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap}
+.vm-card{background:#fff;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;flex:1;min-width:150px}
+.vm-card-lbl{font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.vm-card-val{font-size:18px;font-weight:700;color:#212121}
+.vm-card-sub{font-size:11px;color:#9e9e9e;margin-top:2px}
+.vm-scen-band{background:#f3e5f5;border:1px solid #ce93d8;border-radius:4px;padding:10px 14px;flex-shrink:0;display:none}
+.vm-scen-band.on{display:block}
+.vm-scen-title{font-size:12px;font-weight:700;color:#6a1b9a;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.vm-scen-stats{font-size:12px;color:#8e24aa}
+.vm-compare{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:#6a1b9a}
+.vm-compare select{font-size:11px;border:1px solid #ce93d8;border-radius:3px;padding:2px 5px;color:#6a1b9a}
+.vm-canvas-wrap{flex:1;min-height:0}
+.vm-canvas-wrap canvas{width:100%!important;height:100%!important}
+.vm-legend-col{width:210px;border-left:1px solid #e0e0e0;padding:14px;overflow-y:auto;flex-shrink:0}
+.vm-leg-ttl{font-size:10px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
+.vm-leg-sec{margin-bottom:12px}
+.vm-leg-item{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer}
+.vm-leg-item.off{opacity:.4}
+.vm-leg-chk{width:13px;height:13px;border:1px solid #bdbdbd;border-radius:2px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+.vm-leg-item.on .vm-leg-chk{background:#616161;border-color:#616161}
+.vm-leg-line{width:24px;height:3px;border-radius:2px;flex-shrink:0}
+.vm-leg-line.dash{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 7px);height:2px}
+.vm-leg-lbl{font-size:11px;color:#424242}
+.vm-leg-ci{width:24px;height:10px;background:rgba(66,133,244,.15);border:1px solid rgba(66,133,244,.25);border-radius:2px;flex-shrink:0}
+
+/* ── Scenario Analysis side pane (launched from top-right) ───────── */
+.za-sa-btn{background:#7b1fa2;color:#fff;border:none;padding:6px 13px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px}
+.za-sa-btn:hover{background:#4a148c}
+.za-sa-btn.active{box-shadow:0 0 0 2px rgba(123,31,162,.35)}
+/* SA pane is a flex sibling of the work area — it COMPRESSES the chart (no overlay) */
+.sa-pane{width:0;flex-shrink:0;background:#faf5ff;border-left:1px solid #d1c4e9;box-shadow:-4px 0 16px rgba(74,20,140,.08);display:flex;flex-direction:column;overflow:hidden;transition:width .26s cubic-bezier(.4,0,.2,1)}
+.sa-pane.on{width:390px}
+.sa-pane > *{min-width:390px}
+.sa-pane-hdr{padding:13px 16px;border-bottom:1px solid #e1d5f0;display:flex;justify-content:space-between;align-items:flex-start;background:#fff;flex-shrink:0}
+.sa-pane-body{flex:1;overflow-y:auto;padding:14px 16px}
+.sa-pane-foot{padding:11px 16px;border-top:1px solid #e1d5f0;background:#fff;display:flex;gap:8px;flex-shrink:0;align-items:center}
+.sa-sec-lbl{font-size:11px;font-weight:700;color:#4a148c;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.sa-req{font-size:9px;font-weight:600;background:#fce4ec;color:#c62828;border-radius:3px;padding:1px 6px}
+.sa-opt{font-size:9px;font-weight:600;background:#e8f5e9;color:#2e7d32;border-radius:3px;padding:1px 6px}
+.sa-step-dot{width:18px;height:18px;border-radius:50%;background:#7b1fa2;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.sa-step-dot.todo{background:#e0e0e0;color:#9e9e9e}
+.sa-tgt{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+.sa-tgt:hover{border-color:#b39ddb}
+.sa-tgt.sel{border-color:#7b1fa2;background:#f3e5f5;box-shadow:0 0 0 2px rgba(123,31,162,.12)}
+.sa-tgt-radio{width:16px;height:16px;border:2px solid #b39ddb;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#7b1fa2}
+.sa-tgt.sel .sa-tgt-radio{border-color:#7b1fa2}
+.sa-tgt-name{font-size:13px;font-weight:700;color:#212121}
+.sa-tgt-sub{font-size:10px;color:#9e9e9e;margin-top:2px}
+.sa-tgt-tag{font-size:9px;font-weight:700;background:#7b1fa2;color:#fff;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.sa-addmore{width:100%;border:1px dashed #b39ddb;background:none;color:#7b1fa2;border-radius:6px;padding:8px;font-size:12px;cursor:pointer;margin-top:2px}
+.sa-addmore:hover{background:#f3e5f5}
+.sa-empty{text-align:center;padding:26px 14px}
+.sa-empty-icon{font-size:34px;margin-bottom:10px}
+.sa-empty-ttl{font-size:15px;font-weight:700;color:#4a148c;margin-bottom:7px}
+.sa-empty-sub{font-size:12px;color:#7b1fa2;line-height:1.5;margin-bottom:16px}
+.sa-empty-btn{background:#7b1fa2;color:#fff;border:none;border-radius:5px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer}
+.sa-empty-btn:hover{background:#4a148c}
+.sa-flow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 6px;margin-top:22px;font-size:10px;color:#b39ddb;align-items:center}
+.sa-flow b{color:#7b1fa2}
+.sa-divider{height:1px;background:#e1d5f0;margin:16px 0 14px}
+
+/* Configuration group (collapsible) */
+.cfg-grp-hdr{font-size:12px;font-weight:700;color:#4a148c;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 0;user-select:none}
+.cfg-caret{font-size:10px;color:#7b1fa2;transition:transform .15s}
+.cfg-caret.closed{transform:rotate(-90deg)}
+.cfg-grp{margin:2px 0 12px;overflow:hidden}
+.cfg-grp.collapsed{display:none}
+.cfg-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.cfg-row > label{width:120px;font-size:11px;color:#616161;flex-shrink:0}
+.cfg-row > label .sub{display:block;font-size:9px;color:#bdbdbd}
+.cfg-inp,.cfg-sel{flex:1;font-size:12px;border:1px solid #d1c4e9;border-radius:4px;padding:6px 8px;outline:none;background:#fff;color:#212121}
+.cfg-inp:focus,.cfg-sel:focus{border-color:#7b1fa2}
+.cfg-sel{text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-weight:600;color:#4a148c;background:#f3e5f5;border-color:#ce93d8}
+.cfg-sel.empty{color:#9e9e9e;font-weight:500;background:#fff;border-color:#d1c4e9}
+.cfg-sel:hover{background:#e1bee7}
+.cfg-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 9px 128px}
+.cfg-yaxis{flex:1;font-size:12px;font-weight:700;color:#212121;border:1px solid #ffab91;background:#fff3e0;border-radius:4px;padding:6px 8px}
+
+/* Rich adjustment card (Baseline → Delta → Result table) */
+.faj2{background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:11px 12px;margin-bottom:9px}
+.faj2.off{background:#fafafa}
+.faj2-hdr{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.faj2-name{font-size:12px;font-weight:700;color:#283593}
+.infl-pill{font-size:9px;font-weight:700;border-radius:3px;padding:1px 7px}
+.infl-pill.high{background:#fce4ec;color:#c62828}
+.infl-pill.medium{background:#fff3e0;color:#e65100}
+.infl-pill.low{background:#e8f5e9;color:#2e7d32}
+.faj2-type{margin-left:auto;font-size:11px;border:1px solid #d1c4e9;border-radius:4px;padding:4px 6px;background:#fff;color:#4a148c;cursor:pointer;outline:none}
+.faj2-tbl{width:100%;border-collapse:collapse;font-size:10px;margin-bottom:9px;table-layout:fixed}
+.faj2-tbl td{padding:4px 3px;text-align:right;border-bottom:1px solid #f3f3f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.faj2-tbl td:first-child{text-align:left;font-weight:600;width:64px;color:#9e9e9e}
+.faj2-tbl tr.t-base td{color:#757575;font-style:italic}
+.faj2-tbl tr.t-delta td{color:#e65100;font-weight:600}
+.faj2-tbl tr.t-delta td.noadj{color:#bdbdbd;font-style:italic;font-weight:400;text-align:center}
+.faj2-tbl tr.t-res td{color:#2e7d32;font-weight:700}
+.faj2-tbl tr.t-res td:first-child{color:#2e7d32}
+.faj2-slider-row{display:flex;align-items:center;gap:9px}
+.faj2-slider-row label{font-size:10px;color:#757575;white-space:nowrap}
+.faj2-slider-row input[type=range]{flex:1;accent-color:#7b1fa2}
+.faj2-spin{width:54px;font-size:11px;border:1px solid #d1c4e9;border-radius:4px;padding:3px 5px;text-align:center}
+.faj2-perperiod{display:flex;gap:4px;flex-wrap:wrap}
+.faj2-perperiod input{width:42px;font-size:10px;border:1px solid #e0e0e0;border-radius:3px;padding:3px;text-align:center}
+.faj2-infl{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:#9e9e9e}
+.faj2-infl input{width:54px;font-size:11px;border:1px solid #e0e0e0;border-radius:3px;padding:3px 5px;text-align:center}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#212121;color:#fff;padding:9px 18px;border-radius:4px;font-size:12px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80vw;text-align:center}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ═══ CHART BUILDER ═══ -->
+<div id="builder">
+ <div class="zoho-app">
+  <!-- Left icon rail -->
+  <div class="rail">
+    <div class="rail-logo" title="Zoho Analytics">a</div>
+    <div class="rail-item active"><span class="ic">🧭</span>Explorer</div>
+    <div class="rail-item"><span class="ic">📊</span>Dashboards</div>
+    <div class="rail-item"><span class="ic">📑</span>Reports</div>
+    <div class="rail-item"><span class="ic">🗄️</span>Data</div>
+    <div class="rail-item"><span class="ic">💬</span>Ask Zia</div>
+    <div class="rail-item"><span class="ic">{ }</span>Code Studio</div>
+    <div class="rail-item"><span class="ic">⚛</span>AutoML</div>
+    <div class="rail-item"><span class="ic">🔌</span>Data Sources</div>
+    <div class="rail-spacer"></div>
+    <div class="rail-item"><span class="ic">⚙</span>Settings</div>
+    <div class="rail-item"><span class="ic">🗑</span>Trash</div>
+  </div>
+
+  <div class="zoho-main">
+    <!-- Global top bar -->
+    <div class="topbar">
+      <div class="top-home">⌂ Home</div>
+      <div class="top-ws">Workspace - 46 <span style="color:#9aa0a6">▾</span></div>
+      <div class="top-right">
+        <div class="top-edition"><div class="ed">Enterprise Edition</div><div class="sub">SUBSCRIPTION</div></div>
+        <span class="top-ic">🔍</span><span class="top-ic">💬</span><span class="top-ic">🔔</span>
+        <span class="top-ic">⚙</span><span class="top-ic">?</span>
+        <div class="avatar">S</div>
+      </div>
+    </div>
+
+    <!-- Content row: work area + (compressing) SA pane -->
+    <div class="content-row">
+      <div class="work-col">
+        <!-- Report tabs -->
+        <div class="tabbar">
+          <div class="ztab"><span class="tc">▦</span> Untitled-8 <span class="x">✕</span></div>
+          <div class="ztab active"><span class="tc">📈</span> Untitled-9 <span class="x">✕</span></div>
+        </div>
+
+        <!-- Report header -->
+        <div class="report-hdr">
+          <div class="rh-title">Untitled-9</div>
+          <span class="rh-ic" title="Tags">🏷</span>
+          <span class="rh-ic" title="Favourite">☆</span>
+          <span class="rh-ic" title="Refresh">↻</span>
+          <span class="rh-ic" title="Save">💾</span>
+          <span class="rh-ic" title="More">⋮</span>
+          <div class="rh-right">
+            <button class="za-sa-btn" id="saBtn" onclick="toggleSAPane()" title="Run a What-if scenario on a forecast series">🔀 Scenario Analysis</button>
+            <button class="za-vm-btn" onclick="goVM()">View Mode</button>
+            <button class="za-icon-btn">⚙</button>
+          </div>
+        </div>
+
+        <div class="za-body">
+          <div class="za-toolbar">
+            <button class="tb-btn">Sort</button>
+            <button class="tb-btn">Split Axis</button>
+            <button class="tb-btn">Underlying Data</button>
+            <div class="tb-sep"></div>
+            <button class="tb-icon" title="Pie">◑</button>
+            <button class="tb-icon active" title="Line">📈</button>
+            <button class="tb-icon" title="Bar">▮</button>
+            <button class="tb-icon" title="Stacked">▤</button>
+            <button class="tb-icon" title="Area">◣</button>
+            <button class="tb-icon" title="Scatter">⁘</button>
+            <button class="tb-icon" title="More">⋮</button>
+            <div class="an-wrap">
+              <button class="an-btn" onclick="toggleMenu(event)">📊 Analysis ▾</button>
+              <div class="an-menu" id="anMenu">
+                <div class="an-item" onclick="openDialog('forecast')">
+                  <span class="an-icon">📈</span>
+                  <div><div class="an-title">Forecast</div><div class="an-sub">Add &amp; configure forecast models</div></div>
+                </div>
+                <div class="an-sep"></div>
+                <div class="an-item"><span class="an-icon">📉</span><div><div class="an-title">Trend Line</div></div></div>
+                <div class="an-item"><span class="an-icon">⚠️</span><div><div class="an-title">Anomaly / Outlier</div></div></div>
+                <div class="an-item"><span class="an-icon">🔵</span><div><div class="an-title">Cluster Analysis</div></div></div>
+              </div>
+            </div>
+            <button class="tb-icon" title="Settings" style="margin-left:4px">⚙</button>
+          </div>
+
+          <div class="za-content">
+            <!-- Column panel -->
+            <div class="col-panel">
+              <div class="col-panel-hdr">Select/Drag and Drop the Columns</div>
+              <div class="col-search"><input type="text" placeholder="Search Columns"></div>
+              <div class="col-list">
+                <div class="col-table">▾ Untitled-8</div>
+                <div class="col-row sel"><i class="col-type">⊞</i><div class="col-chk">✓</div>Date</div>
+                <div class="col-row"><i class="col-type">T</i><div class="col-chk"></div>Region</div>
+                <div class="col-row"><i class="col-type">T</i><div class="col-chk"></div>Product Category</div>
+                <div class="col-row"><i class="col-type">T</i><div class="col-chk"></div>Product</div>
+                <div class="col-row"><i class="col-type">T</i><div class="col-chk"></div>Customer Name</div>
+                <div class="col-row sel"><i class="col-type">#</i><div class="col-chk">✓</div>Sales</div>
+                <div class="col-row sel"><i class="col-type">#</i><div class="col-chk">✓</div>Cost</div>
+                <div class="col-row"><i class="col-type">#</i><div class="col-chk"></div>marketing_spend</div>
+                <div class="col-row"><i class="col-type">#</i><div class="col-chk"></div>inflation_rate</div>
+                <div class="col-incl">⊞ Include Tables</div>
+              </div>
+              <div class="col-foot">▦ Add Aggregate Formula</div>
+            </div>
+
+            <!-- Chart area -->
+            <div class="chart-area">
+              <div class="za-tabs">
+                <div class="za-tab active">Graph</div>
+                <div class="za-tab">Filters <span class="za-tab-count">0</span></div>
+                <div class="za-tab">User Filters <span class="za-tab-count">0</span></div>
+                <div class="tab-right">Reset All</div>
+              </div>
+              <!-- Axis band (X/Y · Color/Text/Size · Tooltip) -->
+              <div class="axis-band">
+                <div class="axis-grp xy">
+                  <div class="axis-row">
+                    <span class="axis-lbl">X-Axis:</span>
+                    <div class="axis-pill time">Date <span class="agg">Mon&amp;Ye… ▾</span><span class="xbtn">×</span></div>
+                  </div>
+                  <div class="axis-row">
+                    <span class="axis-lbl">Y- Axis:</span>
+                    <div class="axis-stack" id="yAxisStack"></div>
+                  </div>
+                  <div class="axis-aggicon" title="Add Aggregate Column">▦</div>
+                </div>
+                <div class="axis-grp small">
+                  <div class="axis-mini"><span class="axis-lbl">Color:</span><div class="axis-drop">Drop your column here</div></div>
+                  <div class="axis-mini"><span class="axis-lbl">Text:</span><div class="axis-drop">Drop your columns here</div></div>
+                  <div class="axis-mini"><span class="axis-lbl">Size:</span><div class="axis-drop">Drop your columns here</div></div>
+                </div>
+                <div class="axis-grp tip">
+                  <div class="tip-lbl">Include Columns for Tooltip:</div>
+                  <div class="axis-drop tall">Drop your columns here</div>
+                </div>
+              </div>
+              <!-- Chart + legend -->
+              <div class="chart-lower">
+                <div class="canvas-area"><canvas id="builderChart"></canvas></div>
+                <div class="chart-legend">
+                  <div class="leg-ttl">Legend</div>
+                  <div id="builderLegend"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SCENARIO ANALYSIS SIDE PANE (compresses the work area) ═══ -->
+      <div class="sa-pane" id="saPane">
+        <div class="sa-pane-hdr">
+          <div>
+            <div class="wi-p-title">🔀 Scenario Analysis</div>
+            <div class="wi-p-sub">What-if on a single forecast series</div>
+          </div>
+          <button class="wi-p-close" onclick="closeSAPane()" title="Close">✕</button>
+        </div>
+        <div class="sa-pane-body">
+          <!-- Step 1: target series (or empty state) -->
+          <div id="saTargetSection"></div>
+          <!-- Steps 2 & 3: configuration + scenario adjustments -->
+          <div id="saConfigWrap" style="display:none">
+            <div class="sa-divider"></div>
+            <div class="cfg-grp-hdr" onclick="toggleCfg('cfgConfig')"><span class="cfg-caret" id="cfgConfig_c">▾</span> Configuration</div>
+            <div class="cfg-grp" id="cfgConfig">
+              <div id="saConfigFields"></div>
+            </div>
+            <div class="cfg-grp-hdr" onclick="toggleCfg('cfgAdj')"><span class="cfg-caret" id="cfgAdj_c">▾</span> What If &ndash; Adjustments</div>
+            <div class="cfg-grp" id="cfgAdj">
+              <div style="margin-bottom:11px">
+                <div class="wi-sec-lbl">Scenario Name</div>
+                <input class="wi-name-inp" type="text" id="sa_wiName" value="Optimistic Scenario" placeholder="e.g. Optimistic, High Growth…" oninput="syncScenName()">
+              </div>
+              <div style="margin-bottom:11px">
+                <div class="wi-sec-lbl">Suggested &amp; Saved Scenarios <span style="font-weight:400;text-transform:none;color:#bdbdbd;cursor:help" title="Click a preset to load it onto your factors. ✎ to edit. + New to save your current setup.">?</span></div>
+                <div class="scn-chips" id="sa_scnChips"></div>
+              </div>
+              <div class="scn-save-box" id="sa_scnSaveBox" style="margin-bottom:11px">
+                <div style="font-size:11px;font-weight:700;color:#6a1b9a;margin-bottom:8px" id="sa_scnSaveTtl">Save current setup as a scenario</div>
+                <input type="text" id="sa_scnSaveName" placeholder="Scenario name (e.g. Aggressive Growth)">
+                <textarea id="sa_scnSaveDesc" placeholder="Short description — what is this scenario testing?"></textarea>
+                <div id="sa_scnSaveSummary" style="font-size:10px;color:#9e9e9e;margin-bottom:8px"></div>
+                <div class="scn-save-foot">
+                  <button class="mini-btn" onclick="closeScnSave()">Cancel</button>
+                  <button class="mini-btn primary" id="sa_scnSaveBtn" onclick="commitScnSave()">Add Scenario</button>
+                </div>
+              </div>
+              <div id="sa_wiFactorSection"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sa-pane-foot">
+          <span id="saFootHint" style="font-size:10px;color:#e65100;flex:1"></span>
+          <button class="wf-apply" id="saApplyBtn" style="flex:none;padding:8px 16px" onclick="applyAndView()">Apply &amp; View Results →</button>
+        </div>
+      </div>
+    </div><!-- content-row -->
+  </div><!-- zoho-main -->
+ </div><!-- zoho-app -->
+</div>
+
+<!-- Dimmer -->
+<div class="dimmer" id="dimmer" onclick="closeDialog()"></div>
+
+<!-- ═══ FORECAST DIALOG ═══ -->
+<div class="fd" id="fd">
+
+  <!-- Mode banner -->
+  <div class="mode-banner" id="modeBanner">
+    <div class="sb-top">
+      <span class="sb-icon" id="sbIcon">📈</span>
+      <span class="sb-title" id="sbTitle">Forecast</span>
+      <span class="sb-hint" id="sbHint"></span>
+    </div>
+    <div class="sb-steps" id="sbSteps"></div>
+  </div>
+
+  <!-- Header -->
+  <div class="fd-hdr">
+    <div class="fd-hdr-left">
+      <h2 id="fdTitle">Forecast</h2>
+      <p id="fdSub">Add/Edit Forecast analysis in the chart</p>
+    </div>
+    <div class="fd-hdr-actions">
+      <button class="fd-hbtn" title="Help">?</button>
+      <button class="fd-hbtn" onclick="closeDialog()">✕</button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="fd-body">
+    <!-- Table area -->
+    <div class="fd-table-area">
+      <div class="fd-scroll">
+        <table class="fc" id="fcTable">
+          <thead>
+            <tr>
+              <th style="width:175px">Y Axis</th>
+              <th style="width:215px">Influencing Factors <span style="font-weight:400;color:#bdbdbd;cursor:help" title="Add factors that influence this metric. Exogenous = external levers you control in What-if. Endogenous = co-predicted series.">?</span></th>
+              <th style="width:150px">Model <span style="font-weight:400;color:#bdbdbd;cursor:help" title="Auto-selected from your factors. Override anytime.">?</span></th>
+              <th style="width:115px">Forecast Length</th>
+              <th style="width:100px">Ignore Last</th>
+              <th style="width:95px">Confidence %</th>
+              <th style="width:48px">More</th>
+            </tr>
+          </thead>
+          <tbody id="fcBody"></tbody>
+        </table>
+      </div>
+      <div class="fd-add-row">
+        <button class="fd-add-btn" onclick="addRow()">+ Add Forecast</button>
+        <span style="font-size:11px;color:#9e9e9e;margin-left:8px" id="addHint"></span>
+      </div>
+      <div class="fd-checks">
+        <label class="fd-chk"><input type="checkbox" checked> Show Forecast Legend</label>
+        <label class="fd-chk"><input type="checkbox" checked> Show Forecast Info</label>
+        <label class="fd-chk"><input type="checkbox"> Display Negative Forecasts as 0</label>
+        <label class="fd-chk"><input type="checkbox"> Show Ignored Values</label>
+      </div>
+    </div>
+  </div><!-- fd-body -->
+
+  <div class="fd-foot">
+    <button class="btn-cancel" onclick="closeDialog()">Cancel</button>
+    <button class="btn-apply" onclick="applyForecast()">Apply to Chart</button>
+  </div>
+</div>
+
+<!-- Model picker popup -->
+<div class="mp-overlay" id="mpOverlay">
+  <div class="mp-dialog">
+    <div class="mp-hdr">
+      <h3>Select Forecast Model</h3>
+      <button class="fd-hbtn" onclick="closeMPicker()">✕</button>
+    </div>
+    <div class="mp-body">
+      <div class="mp-radio-row">
+        <label class="mp-radio"><input type="radio" name="mpr" value="auto" id="mprAuto" onchange="mpRadioChange()" checked> Auto (recommended)</label>
+        <label class="mp-radio"><input type="radio" name="mpr" value="custom" id="mprCustom" onchange="mpRadioChange()"> Custom</label>
+      </div>
+      <div id="mpCustomSection" style="display:none">
+        <div style="font-size:11px;color:#9e9e9e;margin-bottom:8px">Choose model type <span id="mpEligNote"></span>:</div>
+        <div class="mp-model-tabs" id="mpTabs"></div>
+        <div class="mp-desc" id="mpDesc"></div>
+      </div>
+      <div class="mp-auto-note" id="mpAutoNote">
+        ✨ <strong>Auto</strong> — system selects the best model from your factors &amp; data.<br>
+        <span style="font-size:11px;margin-top:3px;display:block;color:#1976d2">Currently suggested: <strong id="mpSuggested">ARIMA</strong> <span id="mpSuggestWhy"></span></span>
+      </div>
+    </div>
+    <div class="mp-foot">
+      <button class="btn-cancel" onclick="closeMPicker()">Cancel</button>
+      <button class="btn-apply" onclick="applyMPicker()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VIEW MODE ═══ -->
+<div id="vmScreen" class="screen">
+  <div class="vm-nav">
+    <button class="vm-back" onclick="exitVM()">← Back to Edit</button>
+    <span class="vm-title">Sales Revenue Forecast</span>
+    <span class="vm-badge" id="vmBadge">Forecast</span>
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button class="vm-editcfg" id="vmEditCfg" onclick="editConfigFromVM()" style="display:none">🔀 Edit Scenario Config</button>
+      <button class="za-icon-btn">⬇</button>
+      <button class="za-icon-btn">↗</button>
+      <button class="za-icon-btn">⚙</button>
+    </div>
+  </div>
+  <div class="vm-body">
+    <div class="vm-chart-col">
+      <div class="vm-cards" id="vmCards"></div>
+      <div class="vm-scen-band" id="vmScenBand">
+        <div class="vm-scen-title">📊 <span id="vmScenBandTitle">Scenario</span>
+          <span class="vm-compare" id="vmCompareWrap">Compare against:
+            <select id="vmCompareSel" onchange="vmCompareChange()"><option value="">— none —</option></select>
+          </span>
+        </div>
+        <div class="vm-scen-stats" id="vmScenStats">—</div>
+      </div>
+      <div class="vm-canvas-wrap"><canvas id="vmChart"></canvas></div>
+    </div>
+    <div class="vm-legend-col">
+      <div class="vm-leg-ttl">Series</div>
+      <div class="vm-leg-sec" id="vmLegSeries"></div>
+      <div class="vm-leg-ttl">Influencing Factors</div>
+      <div class="vm-leg-sec" id="vmLegFactors"></div>
+      <div style="font-size:10px;color:#bdbdbd;margin-top:4px">Tick a factor to overlay it on the canvas.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Y-column picker popup -->
+<div class="fp-popup" id="ycPicker" style="width:290px">
+  <div style="padding:9px 12px;border-bottom:1px solid #f0f0f0;font-size:11px;font-weight:700;color:#9e9e9e;text-transform:uppercase;letter-spacing:.04em">
+    Pick a Y-axis metric to forecast
+  </div>
+  <div id="ycList"></div>
+</div>
+
+<!-- Factor picker popup (shared, positioned dynamically) -->
+<div class="fp-popup" id="fpPopup">
+  <div class="fp-search"><input type="text" id="fpSearch" placeholder="Search factors" oninput="filterFP()"></div>
+  <div id="fpList"></div>
+  <div class="fp-footer"><button class="btn-cancel" style="font-size:11px;padding:4px 10px" onclick="closeFP()">Done</button></div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════════════════════
+const MONTHS = ['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+
+// Exogenous = external levers (drive What-if). Endogenous = co-predicted series.
+// `influence` = default influence-rate (elasticity) of factor change → target change.
+const EXO = [
+  { id:'marketing_spend', label:'marketing_spend', type:'exo', influence:0.45 },
+  { id:'inflation_rate',  label:'inflation_rate',  type:'exo', influence:-0.30 },
+  { id:'ad_spend',        label:'ad_spend',        type:'exo', influence:0.35 },
+  { id:'discount_rate',   label:'discount_rate',   type:'exo', influence:-0.25 },
+];
+const ENDO = [
+  { id:'cost',        label:'Cost (Sum)',   type:'endo' },
+  { id:'units_sold',  label:'Units Sold',   type:'endo' },
+  { id:'avg_basket',  label:'Avg Basket',   type:'endo' },
+];
+const ALL_FACTORS = [...EXO, ...ENDO];
+const fById = id => ALL_FACTORS.find(f => f.id === id);
+
+// Univariate model choices (no factors). Auto default = ARIMA.
+const UNI_MODELS = ['ARIMA','ETS','STL','Regression'];
+// What-if eligible (need exogenous factors).
+const WI_MODELS  = ['ARIMAX','SARIMAX','VARX'];
+const MODEL_DESCS = {
+  ARIMA:     'AutoRegressive Integrated Moving Average — univariate, no factors.',
+  ETS:       'Exponential Smoothing (Error/Trend/Seasonal) — level, trend & seasonality.',
+  STL:       'Seasonal & Trend decomposition using Loess — strong seasonal series.',
+  Regression:'Linear Regression on time — simple, interpretable trend.',
+  VAR:       'Vector AutoRegression — endogenous factors that co-influence each other.',
+  ARIMAX:    'ARIMA + eXogenous inputs — one target + external levers. What-if eligible.',
+  SARIMAX:   'Seasonal ARIMA + eXogenous — seasonality + external levers. What-if eligible.',
+  VARX:      'VAR + eXogenous — multiple endogenous series + external levers. What-if eligible.',
+};
+
+// Y-axis columns the user has plotted (he can pick any number).
+const Y_COLS = [
+  { name:'Sales',      sub:'Sum',               unitPrefix:'$', unitSuffix:'K' },
+  { name:'Cost',       sub:'Sum',               unitPrefix:'$', unitSuffix:'K' },
+  { name:'Profit',     sub:'Aggregate Formula', unitPrefix:'$', unitSuffix:'K' },
+  { name:'Units Sold', sub:'Sum',               unitPrefix:'',  unitSuffix:'' },
+];
+// Seed actuals per column (indices 0-7 known, 8-9 to forecast).
+const SEED = {
+  'Sales':      [42,52,29,55,40,59,37,46,null,null],
+  'Cost':       [12,18,15,17,11,24,16,15,null,null],
+  'Profit':     [30,34,14,38,29,35,21,31,null,null],
+  'Units Sold': [210,235,198,260,245,280,265,290,null,null],
+};
+const PALETTE = ['#4285f4','#34a853','#a142f4','#fb8c00','#00897b','#e53935'];
+
+// Derive a baseline forecast + CI from known actuals via least-squares trend.
+const SERIES_CACHE = {};
+function getSeries(name){
+  if (SERIES_CACHE[name]) return SERIES_CACHE[name];
+  const actuals = SEED[name] || SEED['Sales'];
+  const xs=[], ys=[];
+  actuals.forEach((v,i)=>{ if(v!=null){xs.push(i);ys.push(v);} });
+  const n=xs.length;
+  const sx=xs.reduce((a,b)=>a+b,0), sy=ys.reduce((a,b)=>a+b,0);
+  const sxx=xs.reduce((a,b)=>a+b*b,0), sxy=xs.reduce((a,b,i)=>a+b*ys[i],0);
+  const slope=(n*sxy - sx*sy)/(n*sxx - sx*sx);
+  const intercept=(sy - slope*sx)/n;
+  const fc = MONTHS.map((_,i)=> i>=5 ? +(intercept+slope*i).toFixed(2) : null);
+  const ciU = fc.map((v,i)=> v!=null ? +(v*(1+0.05+(i-5)*0.022)).toFixed(2) : null);
+  const ciL = fc.map((v,i)=> v!=null ? +(v*(1-0.05-(i-5)*0.022)).toFixed(2) : null);
+  return SERIES_CACHE[name] = { actuals, baseline:fc, ciU, ciL };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SCENARIOS (suggested presets + user saved). SINGLE what-if only.
+// ════════════════════════════════════════════════════════════════
+// adjustment: { type:'flat'|'ramp'|'percentage'|'perPeriod', value, influence, perPeriod:[] }
+let SCN_ID = 0;
+let SAVED_SCENARIOS = [
+  { id:SCN_ID++, name:'Optimistic',   builtin:true, desc:'Aggressive demand push, modest discounting.',
+    adjustments:{ marketing_spend:{type:'ramp',value:30}, ad_spend:{type:'flat',value:20}, discount_rate:{type:'flat',value:-10} } },
+  { id:SCN_ID++, name:'Conservative', builtin:true, desc:'Flat spend, higher inflation drag.',
+    adjustments:{ marketing_spend:{type:'flat',value:5}, inflation_rate:{type:'flat',value:8} } },
+  { id:SCN_ID++, name:'Aggressive Growth', builtin:true, desc:'Compounding marketing + ad blitz.',
+    adjustments:{ marketing_spend:{type:'percentage',value:8}, ad_spend:{type:'ramp',value:40} } },
+];
+
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let ROWS = [];
+let ROW_ID = 0;
+let WI_ROW_ID = null;       // the ONE row that has what-if (single target)
+let entryMode = 'forecast'; // 'forecast' | 'sa'
+let builderChart = null, vmChartInst = null;
+let fpRowId = null, fpFilterType = null;
+let mpRowId = null, mpChosenModel = null;
+let lsOpenRowId = null, ycPickerOpen = false;
+let activeScnId = null;     // currently loaded saved scenario (null = custom)
+let editingScnId = null;    // scenario being edited via save-box
+let vmCompareScn = '';      // scenario id overlaid in view-mode compare
+
+// ════════════════════════════════════════════════════════════════
+//  DIALOG OPEN / CLOSE
+// ════════════════════════════════════════════════════════════════
+function openDialog(mode){
+  entryMode = mode;
+  document.getElementById('fdTitle').textContent = mode==='sa' ? 'Scenario Analysis' : 'Forecast';
+  document.getElementById('fdSub').textContent = mode==='sa'
+    ? 'Add a forecast model, then run a What-if scenario on it (one scenario at a time)'
+    : 'Add/Edit forecast models. Optionally enable What-if on one series.';
+  // Banner
+  const banner = document.getElementById('modeBanner');
+  banner.className = 'mode-banner on ' + (mode==='sa' ? 'sa' : 'forecast');
+  document.getElementById('sbIcon').textContent = mode==='sa' ? '🔀' : '📈';
+  document.getElementById('sbTitle').textContent = mode==='sa' ? 'Scenario Analysis — What-if' : 'Forecast';
+  document.getElementById('sbHint').textContent = mode==='sa'
+    ? 'Goal: run a What-if. Exogenous factor is mandatory.'
+    : 'Configure forecast models. Enable What-if on any one series to explore scenarios.';
+
+  renderTable();
+  buildSteps();
+  updateSteps();
+  document.getElementById('fd').classList.add('on');
+  document.getElementById('dimmer').classList.add('on');
+}
+
+function closeDialog(){
+  document.getElementById('fd').classList.remove('on');
+  document.getElementById('dimmer').classList.remove('on');
+  closeFP(); closeYCPicker();
+  closeWIPanel();
+  // ROWS & WI state preserved across opens (forecast <-> SA share the same state)
+  if (document.getElementById('saPane').classList.contains('on')) renderSAPane();
+}
+function closeWIPanel(){ document.getElementById('wiPanel')?.classList.remove('on'); }
+
+// ════════════════════════════════════════════════════════════════
+//  SCENARIO ANALYSIS SIDE PANE  (top-right entry, single what-if)
+// ════════════════════════════════════════════════════════════════
+// The What-if config now lives ONLY in the SA side pane — one surface.
+// "Apply What-if" from the Forecast dialog routes here too (see enableWI).
+function WI(){
+  return {
+    name:'sa_wiName', chips:'sa_scnChips', factor:'sa_wiFactorSection',
+    appliedName:'sa_wiAppliedName', applyBtn:'saApplyBtn',
+    saveBox:'sa_scnSaveBox', saveTtl:'sa_scnSaveTtl', saveName:'sa_scnSaveName',
+    saveDesc:'sa_scnSaveDesc', saveSummary:'sa_scnSaveSummary', saveBtn:'sa_scnSaveBtn',
+  };
+}
+function toggleCfg(id){ document.getElementById(id)?.classList.toggle('collapsed'); document.getElementById(id+'_c')?.classList.toggle('closed'); }
+
+function toggleSAPane(){
+  document.getElementById('anMenu').classList.remove('open');
+  const pane=document.getElementById('saPane');
+  if (pane.classList.contains('on')){ closeSAPane(); return; }
+  pane.classList.add('on');
+  document.getElementById('saBtn').classList.add('active');
+  renderSAPane();
+}
+function closeSAPane(){
+  document.getElementById('saPane').classList.remove('on');
+  document.getElementById('saBtn').classList.remove('active');
+  closeScnSave();
+}
+function addForecastFromSA(){ openDialog('forecast'); }
+
+function renderSAPane(){
+  renderYAxis();
+  const tgt=document.getElementById('saTargetSection');
+  const wrap=document.getElementById('saConfigWrap');
+  const applyBtn=document.getElementById('saApplyBtn');
+  const hint=document.getElementById('saFootHint');
+  if (ROWS.length===0){
+    tgt.innerHTML=saEmptyHTML();
+    wrap.style.display='none';
+    applyBtn.disabled=true; hint.textContent='Add a forecast to begin';
+    return;
+  }
+  tgt.innerHTML=targetCardsHTML();
+  const row = WI_ROW_ID!==null ? ROWS.find(r=>r.id===WI_ROW_ID) : null;
+  if (!row){
+    wrap.style.display='none';
+    applyBtn.disabled=true; hint.textContent='Select a series to apply What-if';
+    return;
+  }
+  wrap.style.display='';
+  renderSAConfig(row);
+  fillWIConfig(row);
+  const hasExo=row.exo.length>0;
+  applyBtn.disabled=!hasExo;
+  hint.textContent = hasExo ? '' : '⚠ Add an exogenous (What-If) variable to continue';
+}
+
+// Configuration group — Y axis, What-If variable, forecast settings, model
+function renderSAConfig(row){
+  const c=document.getElementById('saConfigFields'); if(!c) return;
+  const model=row.modelIsAuto?autoModel(row)+' (auto)':row.model;
+  const exoChips=row.exo.map(id=>`<span class="wi-chip exo">${fById(id).label} <span class="rm" onclick="removeFactor(${row.id},'${id}','exo')">×</span></span>`).join('');
+  const endoChips=row.endo.map(id=>`<span class="wi-chip endo">${fById(id).label} <span class="rm" onclick="removeFactor(${row.id},'${id}','endo')">×</span></span>`).join('');
+  const exoWarn=row.exo.length===0?`<span class="wi-no-exo-warn" style="margin-left:0">⚠ mandatory</span>`:'';
+  c.innerHTML=`
+    <div class="cfg-row"><label>Y axis</label><div class="cfg-yaxis">${row.name}</div></div>
+    <div class="cfg-row"><label>What-If Variable<span class="sub">(Exogenous)</span></label>
+      <button class="cfg-sel ${row.exo.length?'':'empty'}" onclick="openFP(event,${row.id},'exo')">${row.exo.length?row.exo.length+' Selected':'Select'} <span>▾</span></button></div>
+    <div class="cfg-chips">${exoChips}${exoWarn}</div>
+    <div class="cfg-row"><label>Endogenous<span class="sub">(optional)</span></label>
+      <button class="cfg-sel empty" onclick="openFP(event,${row.id},'endo')" style="${row.endo.length?'background:#e8f5e9;border-color:#a5d6a7;color:#2e7d32;font-weight:600':''}">${row.endo.length?row.endo.length+' Selected':'Add'} <span>▾</span></button></div>
+    ${row.endo.length?`<div class="cfg-chips">${endoChips}</div>`:''}
+    <div class="cfg-row"><label>Forecast Length</label><input class="cfg-inp" type="number" min="1" max="36" value="${row.length}" onchange="cfgChange(${row.id},'length',this.value)"></div>
+    <div class="cfg-row"><label>Ignore Last</label><input class="cfg-inp" type="number" min="0" max="12" value="${row.ignoreLast}" onchange="cfgChange(${row.id},'ignoreLast',this.value)"></div>
+    <div class="cfg-row"><label>Confidence Level</label><select class="cfg-inp" onchange="cfgChange(${row.id},'confidence',this.value)">${['95','90','80','None'].map(v=>`<option ${row.confidence==v?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="cfg-row"><label>Model</label><div style="flex:1"><span class="model-badge ${row.modelIsAuto?'auto-plain':''}" title="${MODEL_DESCS[row.modelIsAuto?autoModel(row):row.model]||''}">${model}</span> <span class="model-change" onclick="openMPicker(${row.id})">Change ›</span><div class="model-auto-note">${modelNote(row)}</div></div></div>`;
+}
+function cfgChange(rowId,field,val){ rowChange(rowId,field,val); if(field==='length') renderSAPane(); }
+
+function saEmptyHTML(){
+  return `<div class="sa-empty">
+    <div class="sa-empty-icon">🔀</div>
+    <div class="sa-empty-ttl">No forecast series yet</div>
+    <div class="sa-empty-sub">Scenario Analysis runs <b>on top of a forecast</b>. Add a forecast model first — then we'll guide you to add an exogenous factor and configure the what-if.</div>
+    <button class="sa-empty-btn" onclick="addForecastFromSA()">+ Add a forecast</button>
+    <div class="sa-flow"><b>1</b> Add forecast <span>→</span> <b>2</b> Add exo factor <span>→</span> <b>3</b> Configure <span>→</span> <b>4</b> View</div>
+  </div>`;
+}
+
+function targetCardsHTML(){
+  let html=`<div class="sa-sec-lbl"><span class="sa-step-dot">1</span> Target forecast series <span class="sa-req">pick one</span></div>`;
+  html+=ROWS.map(r=>{
+    const sel=WI_ROW_ID===r.id;
+    const fcount=r.exo.length+r.endo.length;
+    const model=r.modelIsAuto?autoModel(r)+' (auto)':r.model;
+    return `<div class="sa-tgt ${sel?'sel':''}" onclick="selectSATarget(${r.id})">
+      <div class="sa-tgt-radio">${sel?'●':''}</div>
+      <div style="flex:1">
+        <div class="sa-tgt-name">${r.name}</div>
+        <div class="sa-tgt-sub">${model} · ${fcount?fcount+' factor(s)':'no factors yet'}</div>
+      </div>
+      ${sel?'<span class="sa-tgt-tag">What-if target</span>':''}
+    </div>`;
+  }).join('');
+  html+=`<button class="sa-addmore" onclick="addForecastFromSA()">+ Add another forecast series</button>`;
+  return html;
+}
+
+function selectSATarget(rowId){
+  if (WI_ROW_ID!==null && WI_ROW_ID!==rowId){
+    const old=ROWS.find(r=>r.id===WI_ROW_ID); if(old) old.wiEnabled=false;
+  }
+  const row=ROWS.find(r=>r.id===rowId);
+  row.wiEnabled=true; WI_ROW_ID=rowId; activeScnId=null;
+  if(!row.wi) row.wi={ name:document.getElementById('sa_wiName').value||'Scenario 1', adjustments:{} };
+  syncAdjustments(row);
+  if(row.modelIsAuto) row.model=autoModel(row);
+  renderSAPane();
+}
+
+// Shared: fill the what-if config (name, applied target, chips, adjustments)
+// into whichever surface is active (dialog or SA pane).
+function fillWIConfig(row){
+  const ids=WI();
+  const an=document.getElementById(ids.appliedName); if(an) an.textContent=row.name;
+  const ni=document.getElementById(ids.name); if(ni) ni.value=row.wi?.name||'Scenario 1';
+  renderScnChips();
+  renderAdjustments(row);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ROW MANAGEMENT
+// ════════════════════════════════════════════════════════════════
+function addRowData(name, sub){
+  ROWS.push({
+    id: ROW_ID++, name, sub,
+    exo:[], endo:[],
+    model:'ARIMA', modelIsAuto:true,
+    seasonality:false,
+    length:5, unit:'month(s)',
+    ignoreLast:1, ignoreUnit:'month(s)',
+    confidence:'95',
+    addedToChart:true,            // "Add to your chart" — plotted only when true
+    wiEnabled:false,
+    wi:null,                      // populated when what-if enabled
+  });
+}
+
+function addRow(){
+  const btn = document.querySelector('.fd-add-btn');
+  const picker = document.getElementById('ycPicker');
+  const rect = btn.getBoundingClientRect();
+  picker.style.top = (rect.bottom + 4) + 'px';
+  picker.style.left = rect.left + 'px';
+  const usedNames = new Set(ROWS.map(r=>r.name));
+  const list = document.getElementById('ycList');
+  list.innerHTML = Y_COLS.map(c=>{
+    const used = usedNames.has(c.name);
+    return `<div class="yc-item ${used?'used':''}" ${used?'':`onclick="pickYCol('${c.name}','${c.sub}')"`}>
+      <span style="font-size:13px;font-weight:600;color:#212121">${c.name}</span>
+      <span style="font-size:10px;color:#9e9e9e;margin-left:5px">${used?'· already added':c.sub}</span>
+    </div>`;
+  }).join('');
+  picker.classList.add('on');
+  ycPickerOpen = true;
+}
+function pickYCol(name, sub){
+  addRowData(name, sub);
+  renderTable(); updateSteps(); closeYCPicker();
+  showToast(`Added forecast row for "${name}"`);
+}
+function closeYCPicker(){ document.getElementById('ycPicker').classList.remove('on'); ycPickerOpen=false; }
+
+function removeRow(id){
+  if (WI_ROW_ID === id) disableWI();
+  ROWS = ROWS.filter(r=>r.id!==id);
+  renderTable(); updateSteps();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TABLE RENDER
+// ════════════════════════════════════════════════════════════════
+function renderTable(){
+  const tbody = document.getElementById('fcBody');
+  tbody.innerHTML='';
+  const hint = document.getElementById('addHint');
+  hint.textContent = ROWS.length>0 && ROWS.length>=Y_COLS.length ? 'All plotted Y-axis metrics added' : '';
+  if (ROWS.length===0){
+    const tr=document.createElement('tr');
+    const goalTxt = entryMode==='sa'
+      ? 'Add a forecast model first — then we\'ll guide you to run a What-if on it.'
+      : 'Click "+ Add Forecast" to start forecasting a plotted metric.';
+    tr.innerHTML=`<td colspan="7" style="padding:34px 20px;text-align:center;border:none">
+      <div style="font-size:32px;margin-bottom:10px">${entryMode==='sa'?'🔀':'📈'}</div>
+      <div style="font-size:14px;font-weight:600;color:#424242;margin-bottom:6px">No forecast series yet</div>
+      <div style="font-size:12px;color:#9e9e9e;margin-bottom:16px">${goalTxt}</div>
+      <button class="fd-add-btn" style="margin:auto" onclick="addRow()">+ Add Forecast</button>
+    </td>`;
+    tbody.appendChild(tr);
+    return;
+  }
+  ROWS.forEach(r=>tbody.appendChild(buildRow(r)));
+}
+
+function buildRow(row){
+  const tr=document.createElement('tr');
+  tr.id=`row_${row.id}`;
+  tr.className = row.wiEnabled ? 'fc-row-wi' : 'fc-row';
+  tr.innerHTML=`
+    <td>${yAxisCell(row)}</td>
+    <td>${factorCell(row)}</td>
+    <td>${modelCell(row)}</td>
+    <td><div class="inline-r"><input class="fc-num" type="number" value="${row.length}" min="1" max="36" onchange="rowChange(${row.id},'length',this.value)"><span class="unit-lbl">${row.unit}</span></div></td>
+    <td><div class="inline-r"><input class="fc-num" type="number" value="${row.ignoreLast}" min="0" max="12" onchange="rowChange(${row.id},'ignoreLast',this.value)"><span class="unit-lbl">${row.ignoreUnit}</span></div></td>
+    <td><select class="fc-sel" onchange="rowChange(${row.id},'confidence',this.value)">
+        ${['95','90','80','None'].map(v=>`<option ${row.confidence==v?'selected':''}>${v}</option>`).join('')}
+      </select></td>
+    <td class="more-cell">
+      ${ROWS.length>1?`<button class="del-row-btn" onclick="removeRow(${row.id})" title="Remove row">✕</button>`:''}
+      <button class="more-btn" onclick="toggleLS(event,${row.id})" title="Series & Styling Options">⋮</button>
+      ${lsPopup(row)}
+    </td>`;
+  return tr;
+}
+
+function yAxisCell(row){
+  const wiElsewhere = WI_ROW_ID!==null && WI_ROW_ID!==row.id;
+  const added = row.addedToChart ? `<div class="added-tag">✓ On chart</div>` : `<div class="added-tag" style="color:#9e9e9e;background:#f5f5f5;border-color:#e0e0e0">Not on chart</div>`;
+  if (row.wiEnabled){
+    return `<div class="wi-row-badge">🔀 What-if Active <button class="btn-disable-wi" onclick="disableWI()" title="Disable What-if">✕</button></div>
+            <div class="ya-name">${row.name}</div>
+            <div class="ya-sub">${row.sub}</div>${added}`;
+  }
+  const canWI = !wiElsewhere;
+  const pulse = entryMode==='sa' && canWI ? 'pulse' : '';
+  const dis = !canWI ? 'disabled' : '';
+  const title = !canWI ? 'What-if already active on another series — only 1 allowed' : 'Enable What-if scenario on this series';
+  return `<div class="ya-name">${row.name}</div>
+          <div class="ya-sub">${row.sub}</div>
+          <button class="btn-enable-wi ${pulse} ${dis}" ${dis?'disabled':''} onclick="enableWI(${row.id})" title="${title}">⚡ Apply What-if</button>
+          ${wiElsewhere?`<div class="wi-constraint-note">What-if active on another series</div>`:''}
+          ${added}`;
+}
+
+function factorCell(row){
+  if (row.wiEnabled) return wiFactorCell(row);
+  const total = row.exo.length + row.endo.length;
+  const label = total===0 ? 'None' : `${total} Selected`;
+  const has = total>0 ? 'has-sel' : '';
+  return `<button class="fc-fp-btn ${has}" onclick="openFP(event,${row.id},null)">${label} ▾</button>
+          ${total>0?`<div style="font-size:10px;color:#9e9e9e;margin-top:4px">${[...row.exo,...row.endo].map(id=>fById(id)?.label||id).join(', ')}</div>`:''}`;
+}
+
+function wiFactorCell(row){
+  const exoChips = row.exo.map(id=>{
+    const f=fById(id);
+    return `<span class="wi-chip exo">${f?.label||id} <span class="rm" onclick="removeFactor(${row.id},'${id}','exo')">×</span></span>`;
+  }).join('');
+  const endoChips = row.endo.map(id=>{
+    const f=fById(id);
+    return `<span class="wi-chip endo">${f?.label||id} <span class="rm" onclick="removeFactor(${row.id},'${id}','endo')">×</span></span>`;
+  }).join('');
+  const exoWarn = row.exo.length===0 ? `<span class="wi-no-exo-warn">⚠ Add ≥1 exo factor</span>` : '';
+  return `<div class="wi-factors">
+    <div class="wi-fgroup">
+      <div class="wi-fgroup-label exo">Exogenous <span class="req">required for What-if</span></div>
+      <div class="wi-chips">${exoChips}${exoWarn}<button class="wi-add-btn" onclick="openFP(event,${row.id},'exo')">+ Add exo</button></div>
+    </div>
+    <div class="wi-fgroup">
+      <div class="wi-fgroup-label endo">Endogenous <span class="opt">optional</span></div>
+      <div class="wi-chips">${endoChips}<button class="wi-add-btn" onclick="openFP(event,${row.id},'endo')">+ Add endo</button></div>
+    </div>
+  </div>`;
+}
+
+function modelCell(row){
+  const suggestion = autoModel(row);
+  const shown = row.modelIsAuto ? suggestion : row.model;
+  const elig = WI_MODELS.includes(shown);
+  const cls = row.modelIsAuto ? 'model-badge auto-plain' : 'model-badge';
+  const autoLbl = row.modelIsAuto ? ' (auto)' : '';
+  const sparkle = elig && row.wiEnabled ? ' ✨' : '';
+  const note = row.modelIsAuto ? `<div class="model-auto-note">${modelNote(row)}</div>` : '';
+  // Seasonality toggle only relevant when exo + univariate (ARIMAX/SARIMAX choice)
+  const showSeas = row.exo.length>0 && row.endo.length===0;
+  const seas = showSeas ? `<label class="seas-toggle"><input type="checkbox" ${row.seasonality?'checked':''} onchange="toggleSeas(${row.id},this.checked)"> Seasonality in data</label>` : '';
+  return `<div>
+    <div class="${cls}" title="${MODEL_DESCS[shown]||''}">${shown}${autoLbl}${sparkle}</div>
+    ${note}${seas}
+    <div class="model-change" onclick="openMPicker(${row.id})">Change model ›</div>
+  </div>`;
+}
+
+function autoModel(row){
+  const hasExo=row.exo.length>0, hasEndo=row.endo.length>0;
+  if (hasExo && hasEndo) return 'VARX';                       // multi + exo
+  if (hasExo && !hasEndo) return row.seasonality?'SARIMAX':'ARIMAX'; // uni + exo (+seasonality)
+  if (!hasExo && hasEndo) return 'VAR';                       // endo only
+  return 'ARIMA';                                             // univariate, no factors
+}
+function modelNote(row){
+  const m=autoModel(row);
+  if (m==='VARX')   return `Based on ${row.exo.length} exo + ${row.endo.length} endo`;
+  if (m==='SARIMAX')return `Based on ${row.exo.length} exo + seasonality`;
+  if (m==='ARIMAX') return `Based on ${row.exo.length} exo factor(s)`;
+  if (m==='VAR')    return `Based on ${row.endo.length} endo factor(s)`;
+  return 'No factors — univariate';
+}
+function toggleSeas(rowId, val){
+  const row=ROWS.find(r=>r.id===rowId);
+  row.seasonality=val;
+  if (row.modelIsAuto) row.model=autoModel(row);
+  refreshRow(rowId);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  WHAT-IF ENABLE / DISABLE  (single target)
+// ════════════════════════════════════════════════════════════════
+// Called from the Forecast dialog row button "⚡ Apply What-if".
+// Connects the two surfaces: it routes into the SAME SA side pane.
+function enableWI(rowId){
+  if (WI_ROW_ID!==null && WI_ROW_ID!==rowId){
+    showToast('⚠ Only one What-if is supported. Disable the existing one first.');
+    return;
+  }
+  const row=ROWS.find(r=>r.id===rowId);
+  row.wiEnabled=true;
+  WI_ROW_ID=rowId;
+  if (!row.wi) row.wi={ name:'Scenario 1', adjustments:{} };
+  syncAdjustments(row);
+  if (row.modelIsAuto) row.model=autoModel(row);
+  closeDialog();                                  // leave the forecast dialog…
+  const pane=document.getElementById('saPane');
+  pane.classList.add('on');                        // …and open the unified SA pane
+  document.getElementById('saBtn').classList.add('active');
+  renderSAPane();
+  if (row.exo.length===0){
+    showToast('What-if needs an exogenous factor — add one under "What-If Variable".');
+  }
+}
+function disableWI(){
+  if (WI_ROW_ID===null) return;
+  const row=ROWS.find(r=>r.id===WI_ROW_ID);
+  if (row){ row.wiEnabled=false; }
+  WI_ROW_ID=null; activeScnId=null;
+  closeWIPanel(); closeScnSave();
+  if (row && row.modelIsAuto) row.model=autoModel(row);
+  if (document.getElementById('fd').classList.contains('on')) renderTable();
+  if (document.getElementById('saPane').classList.contains('on')) renderSAPane();
+  updateSteps();
+}
+
+// Ensure each selected exo factor has an adjustment object
+function syncAdjustments(row){
+  if (!row.wi) return;
+  row.exo.forEach(id=>{
+    if (!row.wi.adjustments[id]){
+      const f=fById(id);
+      row.wi.adjustments[id]={ on:true, type:'flat', value:20, influence:f?.influence ?? 0.3, perPeriod:[] };
+    }
+  });
+  // drop adjustments whose factor was removed
+  Object.keys(row.wi.adjustments).forEach(id=>{ if(!row.exo.includes(id)) delete row.wi.adjustments[id]; });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  WHAT-IF SIDE PANEL
+// ════════════════════════════════════════════════════════════════
+
+function renderScnChips(){
+  const wrap=document.getElementById(WI().chips);
+  if (!wrap) return;
+  let html = SAVED_SCENARIOS.map(s=>
+    `<span class="scn-chip ${activeScnId===s.id?'active':''}" onclick="loadScenario(${s.id})" title="${s.desc||''}">
+       ${s.builtin?'✨':'💾'} ${s.name}
+       <span class="edit" onclick="event.stopPropagation();openScnSave(${s.id})" title="Edit scenario">✎</span>
+     </span>`).join('');
+  html += `<span class="scn-chip new" onclick="openScnSave(null)">＋ New scenario</span>`;
+  wrap.innerHTML=html;
+}
+
+function renderAdjustments(row){
+  const ids=WI();
+  const sec=document.getElementById(ids.factor);
+  const applyBtn=document.getElementById(ids.applyBtn);
+  if (!sec) return;
+  if (row.exo.length===0){
+    sec.innerHTML=`<div class="wi-no-exo-msg"><span class="wi-no-exo-icon">⚠</span>
+      <div>Add at least one <strong>Exogenous factor</strong> above to configure scenario adjustments.<br>
+      <span style="font-size:11px;margin-top:4px;display:block;color:#bf360c">Exogenous factors are the levers you control in a What-if.</span></div></div>`;
+    if (applyBtn) applyBtn.disabled=true;
+    return;
+  }
+  if (applyBtn) applyBtn.disabled=false;
+  syncAdjustments(row);
+  const H = row.length;
+  const model = row.modelIsAuto ? autoModel(row) : row.model;
+  const TYPE_LABELS = ['No adjustment','Flat delta','Ramp','Percentage','Per period'];
+  let html=`<div class="wi-sec-lbl">Factor Adjustments <span style="font-weight:400;text-transform:none;color:#bdbdbd">${row.exo.length} variable(s) · adjust any subset</span></div>`;
+  row.exo.forEach(id=>{
+    const f=fById(id); const a=row.wi.adjustments[id];
+    const base=factorBaseline(id,H);
+    const lvl=inflLevel(a.influence);
+    const typeLabel = a.on ? typeLbl(a.type) : 'No adjustment';
+    const cells = base.map((b,k)=>{ const d=a.on? +(b*pctShape(a,k,H)/100).toFixed(1):0; return {b,d,r:+(b+d).toFixed(1)}; });
+    const baseRow  = base.map(b=>`<td>${fmtFactor(id,b)}</td>`).join('');
+    const deltaRow = a.on
+      ? cells.map((c,k)=>`<td id="dlt_${id}_${k}">${c.d>=0?'+':'−'}${fmtFactor(id,Math.abs(c.d))}</td>`).join('')
+      : `<td class="noadj" colspan="${H}">No adjustment</td>`;
+    const resRow   = cells.map((c,k)=>`<td id="res_${id}_${k}">${fmtFactor(id,c.r)}</td>`).join('');
+    let control='';
+    if (a.on && a.type==='perPeriod'){
+      const arr = (a.perPeriod && a.perPeriod.length===H) ? a.perPeriod : Array.from({length:H},()=>a.value||0);
+      a.perPeriod=arr;
+      control=`<div class="faj2-perperiod">${arr.map((v,k)=>`<input type="number" value="${v}" onchange="setPerPeriod('${id}',${k},this.value)" title="${MONTHS[5+k]||('P'+(k+1))} %">`).join('')}</div>`;
+    } else if (a.on){
+      const range=suggestRange(f,a.type);
+      control=`<div class="faj2-slider-row"><label>Delta&nbsp;%</label>
+        <input type="range" min="${range.min}" max="${range.max}" value="${a.value}" oninput="setAdjVal('${id}',this.value)">
+        <input class="faj2-spin" type="number" value="${a.value}" min="${range.min}" max="${range.max}" onchange="setAdjVal('${id}',this.value,true)"></div>`;
+    }
+    html+=`<div class="faj2 ${a.on?'':'off'}" id="faj_${id}">
+      <div class="faj2-hdr">
+        <span class="faj2-name">${f.label}</span>
+        <span class="infl-pill ${lvl}" title="Influence strength of this variable on the target">${lvl.charAt(0).toUpperCase()+lvl.slice(1)}</span>
+        <select class="faj2-type" onchange="setAdjTypeSel('${id}',this.value)">
+          ${TYPE_LABELS.map(o=>`<option ${o===typeLabel?'selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>
+      <table class="faj2-tbl">
+        <tr class="t-base"><td>Baseline</td>${baseRow}</tr>
+        <tr class="t-delta"><td>Delta</td>${deltaRow}</tr>
+        <tr class="t-res"><td>→ ${model}</td>${resRow}</tr>
+      </table>
+      ${control}
+      <div class="faj2-infl">Influence rate
+        <input type="number" step="0.05" value="${a.influence}" onchange="setInfluence('${id}',this.value)" title="How strongly a change in this variable moves the target">
+        <span style="color:#bdbdbd">× variable → target</span>
+      </div>
+    </div>`;
+  });
+  sec.innerHTML=html;
+}
+
+function typeLbl(t){ return {flat:'Flat delta',ramp:'Ramp',percentage:'Percentage',perPeriod:'Per period'}[t]; }
+function inflLevel(infl){ const a=Math.abs(infl); return a>=0.4?'high':a>=0.25?'medium':'low'; }
+function factorBaseline(id,H){
+  const start={marketing_spend:8.0,inflation_rate:6.2,ad_spend:4.5,discount_rate:6.0}[id] ?? 5.0;
+  const grow ={marketing_spend:0.035,inflation_rate:0.012,ad_spend:0.04,discount_rate:0.01}[id] ?? 0.03;
+  return Array.from({length:H},(_,k)=> +(start*(1+grow*k)).toFixed(1));
+}
+function fmtFactor(id,v){ return (id==='inflation_rate'||id==='discount_rate') ? v.toFixed(1)+'%' : '$'+v.toFixed(1)+'K'; }
+function fmtPct(v){ return (v>=0?'+':'')+v+'%'; }
+function suggestRange(f, type){
+  const wide = type==='percentage' ? {min:-20,max:20} : {min:-50,max:50};
+  if (f.id==='discount_rate') return type==='percentage'?{min:-15,max:15}:{min:-40,max:40};
+  return wide;
+}
+
+// Live-update the Delta/Result cells without rebuilding the card (keeps slider focus)
+function setAdjVal(id,v,fromSpin){
+  const row=ROWS.find(r=>r.id===WI_ROW_ID); const a=row.wi.adjustments[id];
+  a.value=parseInt(v)||0;
+  const H=row.length, base=factorBaseline(id,H);
+  for(let k=0;k<H;k++){
+    const d=+(base[k]*pctShape(a,k,H)/100).toFixed(1), r=+(base[k]+d).toFixed(1);
+    const de=document.getElementById(`dlt_${id}_${k}`); if(de) de.textContent=(d>=0?'+':'−')+fmtFactor(id,Math.abs(d));
+    const re=document.getElementById(`res_${id}_${k}`); if(re) re.textContent=fmtFactor(id,r);
+  }
+  const card=document.getElementById('faj_'+id);
+  if(card){ const rng=card.querySelector('input[type=range]'), spin=card.querySelector('.faj2-spin');
+    if(fromSpin && rng) rng.value=a.value; if(!fromSpin && spin) spin.value=a.value; }
+  activeScnId=null; renderScnChips();
+}
+// Adjustment-type dropdown ("No adjustment" turns the variable off)
+function setAdjTypeSel(id, label){
+  const map={'No adjustment':null,'Flat delta':'flat','Ramp':'ramp','Percentage':'percentage','Per period':'perPeriod'};
+  const t=map[label];
+  const row=ROWS.find(r=>r.id===WI_ROW_ID); const a=row.wi.adjustments[id];
+  if(t===null){ a.on=false; } else { a.on=true; a.type=t; }
+  activeScnId=null; renderAdjustments(row); renderScnChips();
+}
+function setInfluence(id,v){
+  const row=ROWS.find(r=>r.id===WI_ROW_ID); row.wi.adjustments[id].influence=parseFloat(v)||0;
+  renderAdjustments(row);
+}
+function setPerPeriod(id,k,v){
+  const row=ROWS.find(r=>r.id===WI_ROW_ID); row.wi.adjustments[id].perPeriod[k]=parseFloat(v)||0;
+  activeScnId=null; renderAdjustments(row); renderScnChips();
+}
+function syncScenName(){
+  const row=ROWS.find(r=>r.id===WI_ROW_ID);
+  const ni=document.getElementById(WI().name);
+  if (row && row.wi && ni) row.wi.name=ni.value;
+}
+
+// Load a saved/suggested scenario onto the currently selected exo factors
+function loadScenario(scnId){
+  const row=ROWS.find(r=>r.id===WI_ROW_ID);
+  const scn=SAVED_SCENARIOS.find(s=>s.id===scnId);
+  if (!row || !scn) return;
+  activeScnId=scnId;
+  const ni=document.getElementById(WI().name); if(ni) ni.value=scn.name;
+  row.wi.name=scn.name;
+  syncAdjustments(row);
+  // apply scenario adjustments only to factors the user has actually picked
+  let applied=0;
+  row.exo.forEach(id=>{
+    const a=row.wi.adjustments[id];
+    if (scn.adjustments[id]){
+      a.type=scn.adjustments[id].type; a.value=scn.adjustments[id].value; a.on=true; applied++;
+    } else { a.on=false; }
+  });
+  renderAdjustments(row); renderScnChips();
+  showToast(applied?`Loaded "${scn.name}" onto ${applied} matching factor(s)`:`"${scn.name}" has no overlap with your picked factors`);
+}
+
+// ── Save / edit scenario form ──
+function openScnSave(scnId){
+  editingScnId = scnId;
+  const ids=WI();
+  document.getElementById(ids.saveBox).classList.add('on');
+  const row=ROWS.find(r=>r.id===WI_ROW_ID);
+  if (scnId!==null){
+    const s=SAVED_SCENARIOS.find(x=>x.id===scnId);
+    document.getElementById(ids.saveTtl).textContent = s.builtin ? `Duplicate & edit "${s.name}"` : `Edit scenario "${s.name}"`;
+    document.getElementById(ids.saveName).value = s.builtin ? s.name+' (copy)' : s.name;
+    document.getElementById(ids.saveDesc).value = s.desc||'';
+    document.getElementById(ids.saveBtn).textContent = s.builtin ? 'Save as copy' : 'Save changes';
+  } else {
+    document.getElementById(ids.saveTtl).textContent = 'Save current setup as a scenario';
+    document.getElementById(ids.saveName).value = document.getElementById(ids.name).value || '';
+    document.getElementById(ids.saveDesc).value = '';
+    document.getElementById(ids.saveBtn).textContent = 'Add Scenario';
+  }
+  // summary of current adjustments
+  if (row){
+    const parts = row.exo.filter(id=>row.wi.adjustments[id]?.on).map(id=>{
+      const a=row.wi.adjustments[id];
+      return `${fById(id).label}: ${typeLbl(a.type)} ${a.type==='perPeriod'?'(per-period)':fmtPct(a.value)}`;
+    });
+    document.getElementById(ids.saveSummary).innerHTML = parts.length
+      ? 'Captures → '+parts.join(' · ') : 'No active factor adjustments yet.';
+  }
+}
+function closeScnSave(){ ['scnSaveBox','sa_scnSaveBox'].forEach(id=>document.getElementById(id)?.classList.remove('on')); editingScnId=null; }
+function commitScnSave(){
+  const ids=WI();
+  const row=ROWS.find(r=>r.id===WI_ROW_ID);
+  const name=document.getElementById(ids.saveName).value.trim()||'Untitled scenario';
+  const desc=document.getElementById(ids.saveDesc).value.trim();
+  // snapshot current adjustments (active ones only)
+  const adj={};
+  row.exo.forEach(id=>{ const a=row.wi.adjustments[id]; if(a?.on) adj[id]={type:a.type,value:a.value,perPeriod:a.perPeriod?.slice()}; });
+  if (editingScnId!==null && !SAVED_SCENARIOS.find(s=>s.id===editingScnId)?.builtin){
+    const s=SAVED_SCENARIOS.find(x=>x.id===editingScnId);
+    s.name=name; s.desc=desc; s.adjustments=adj;
+    showToast(`Scenario "${name}" updated`);
+  } else {
+    const newId=SCN_ID++;
+    SAVED_SCENARIOS.push({id:newId,name,desc,builtin:false,adjustments:adj});
+    activeScnId=newId;
+    showToast(`Scenario "${name}" saved — reusable & editable`);
+  }
+  closeScnSave(); renderScnChips();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FACTOR PICKER
+// ════════════════════════════════════════════════════════════════
+function openFP(e, rowId, filterType){
+  e.stopPropagation();
+  fpRowId=rowId; fpFilterType=filterType;
+  const row=ROWS.find(r=>r.id===rowId);
+  const popup=document.getElementById('fpPopup');
+  document.getElementById('fpSearch').value='';
+  buildFPList(row,'');
+  const rect=e.currentTarget.getBoundingClientRect();
+  popup.style.top=(rect.bottom+4)+'px';
+  popup.style.left=Math.min(rect.left, window.innerWidth-270)+'px';
+  popup.classList.add('on');
+}
+function filterFP(){
+  const q=document.getElementById('fpSearch').value.toLowerCase();
+  buildFPList(ROWS.find(r=>r.id===fpRowId), q);
+}
+function buildFPList(row,q){
+  const list=document.getElementById('fpList');
+  const inWI=row.wiEnabled;
+  const showExo=!fpFilterType||fpFilterType==='exo';
+  const showEndo=!fpFilterType||fpFilterType==='endo';
+  let html='';
+  if (showExo){
+    const fe=EXO.filter(f=>f.label.toLowerCase().includes(q));
+    if (fe.length){
+      html+=`<div class="fp-section-lbl">Exogenous ${inWI?'<span class="fp-req">required for What-if</span>':''}</div>`;
+      fe.forEach(f=>{
+        const sel=row.exo.includes(f.id);
+        html+=`<div class="fp-col ${sel?'sel exo':''}" onclick="toggleFactor(${row.id},'${f.id}','exo')">
+          <div class="fp-chk">${sel?'✓':''}</div>${f.label}<span class="fp-type exo">exo</span></div>`;
+      });
+    }
+  }
+  if (showEndo){
+    const fn=ENDO.filter(f=>f.label.toLowerCase().includes(q));
+    if (fn.length){
+      html+=`<div class="fp-section-lbl">Endogenous ${inWI?'<span class="fp-opt">optional</span>':''}</div>`;
+      fn.forEach(f=>{
+        const sel=row.endo.includes(f.id);
+        html+=`<div class="fp-col ${sel?'sel endo':''}" onclick="toggleFactor(${row.id},'${f.id}','endo')">
+          <div class="fp-chk">${sel?'✓':''}</div>${f.label}<span class="fp-type endo">endo</span></div>`;
+      });
+    }
+  }
+  if (!html) html='<div style="padding:10px;font-size:12px;color:#9e9e9e">No matches</div>';
+  list.innerHTML=html;
+}
+function toggleFactor(rowId, factorId, type){
+  const row=ROWS.find(r=>r.id===rowId);
+  const arr= type==='exo'?row.exo:row.endo;
+  const i=arr.indexOf(factorId);
+  if (i>=0) arr.splice(i,1); else arr.push(factorId);
+  if (row.modelIsAuto) row.model=autoModel(row);
+  if (row.wiEnabled) syncAdjustments(row);
+  buildFPList(row, document.getElementById('fpSearch').value.toLowerCase());
+  afterFactorChange(row);
+}
+function removeFactor(rowId, factorId, type){
+  const row=ROWS.find(r=>r.id===rowId);
+  const arr= type==='exo'?row.exo:row.endo;
+  const i=arr.indexOf(factorId); if(i>=0) arr.splice(i,1);
+  if (row.modelIsAuto) row.model=autoModel(row);
+  if (row.wiEnabled) syncAdjustments(row);
+  afterFactorChange(row);
+}
+// Refresh the right surface(s) after factors change
+function afterFactorChange(row){
+  const saOpen = document.getElementById('saPane').classList.contains('on');
+  const dlgOpen = document.getElementById('fd').classList.contains('on');
+  if (dlgOpen){ refreshRow(row.id); if(row.wiEnabled) renderAdjustments(row); }
+  else if (saOpen){ renderSAPane(); }
+  updateSteps();
+}
+function closeFP(){ document.getElementById('fpPopup').classList.remove('on'); fpRowId=null; }
+
+function refreshRow(rowId){
+  const row=ROWS.find(r=>r.id===rowId);
+  const tr=document.getElementById(`row_${rowId}`);
+  if (!tr) return;
+  tr.cells[0].innerHTML=yAxisCell(row);
+  tr.cells[1].innerHTML=factorCell(row);
+  tr.cells[2].innerHTML=modelCell(row);
+  updateSteps();
+}
+function rowChange(rowId, field, val){
+  const row=ROWS.find(r=>r.id===rowId);
+  if (!row) return;
+  row[field]= (field==='length'||field==='ignoreLast') ? parseInt(val) : val;
+  if (field==='length' && row.wiEnabled) renderAdjustments(row);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MORE OPTIONS  (Add to chart / styling / axis-level)
+// ════════════════════════════════════════════════════════════════
+function lsPopup(row){
+  return `<div class="ls-popup" id="ls_${row.id}">
+    <div class="ls-ttl">Series &amp; Styling Options <button class="fd-hbtn" onclick="closeLS(${row.id})">✕</button></div>
+    <label class="ls-addchart">
+      <input type="checkbox" ${row.addedToChart?'checked':''} onchange="setAddChart(${row.id},this.checked)">
+      <div><div class="lbl">Add to your chart</div><div class="sub">Plot this series on the canvas. Only then do axis, split &amp; colour settings apply.</div></div>
+    </label>
+    <div class="ls-axisbox" style="${row.addedToChart?'':'opacity:.4;pointer-events:none'}">
+      <label class="ls-lbl">Legend Name:</label>
+      <input class="ls-inp" type="text" value="${row.name}, Forecast">
+      <label class="ls-lbl">Plot on axis:</label>
+      <select class="ls-style-sel" style="width:100%;margin-bottom:10px"><option>Primary (left)</option><option>Secondary (right)</option><option>New split axis</option></select>
+      <label class="ls-lbl">Forecast Style &amp; Colour:</label>
+      <div class="ls-style-r">
+        <select class="ls-style-sel"><option>- - - - - - -</option><option>— — — — —</option><option>···········</option></select>
+        <div class="ls-swatch" style="background:${PALETTE[row.id%PALETTE.length]}"></div>
+      </div>
+    </div>
+    <div class="ls-foot">
+      <button class="btn-cancel" onclick="closeLS(${row.id})">Cancel</button>
+      <button class="btn-apply" onclick="closeLS(${row.id});showToast('Series settings saved')">OK</button>
+    </div>
+  </div>`;
+}
+function setAddChart(rowId,on){
+  const row=ROWS.find(r=>r.id===rowId); row.addedToChart=on;
+  refreshRow(rowId);
+  // re-render the popup's axis box state
+  const tr=document.getElementById(`row_${rowId}`);
+  if (tr){ tr.cells[6].querySelector('.ls-popup')?.remove(); tr.cells[6].insertAdjacentHTML('beforeend', lsPopup(row)); document.getElementById('ls_'+rowId).classList.add('on'); }
+}
+function toggleLS(e,rowId){
+  e.stopPropagation();
+  const popup=document.getElementById(`ls_${rowId}`);
+  if (lsOpenRowId!==null && lsOpenRowId!==rowId) closeLS(lsOpenRowId);
+  if (popup.classList.contains('on')){ closeLS(rowId); return; }
+  popup.classList.add('on'); lsOpenRowId=rowId;
+}
+function closeLS(rowId){ document.getElementById(`ls_${rowId}`)?.classList.remove('on'); if(lsOpenRowId===rowId) lsOpenRowId=null; }
+
+// ════════════════════════════════════════════════════════════════
+//  MODEL PICKER
+// ════════════════════════════════════════════════════════════════
+function openMPicker(rowId){
+  mpRowId=rowId;
+  const row=ROWS.find(r=>r.id===rowId);
+  const elig = row.exo.length>0;  // what-if eligible models need exo
+  mpChosenModel = row.modelIsAuto ? autoModel(row) : row.model;
+  document.getElementById('mprAuto').checked=row.modelIsAuto;
+  document.getElementById('mprCustom').checked=!row.modelIsAuto;
+  document.getElementById('mpSuggested').textContent=autoModel(row);
+  document.getElementById('mpSuggestWhy').textContent='· '+modelNote(row);
+  document.getElementById('mpAutoNote').style.display=row.modelIsAuto?'':'none';
+  document.getElementById('mpCustomSection').style.display=row.modelIsAuto?'none':'';
+  // Build model tabs: univariate set always; endo→VAR; exo→ARIMAX/SARIMAX/VARX
+  buildMPTabs(row);
+  document.getElementById('mpEligNote').textContent = elig ? '(exo present → What-if models available)' : '(no exo factors → univariate / VAR only)';
+  document.getElementById('mpDesc').textContent=MODEL_DESCS[mpChosenModel]||'';
+  document.getElementById('mpOverlay').classList.add('on');
+}
+function buildMPTabs(row){
+  const tabs=document.getElementById('mpTabs');
+  const hasExo=row.exo.length>0, hasEndo=row.endo.length>0;
+  let groups=[];
+  groups.push({lbl:'Univariate (no factors)', models:UNI_MODELS});
+  if (hasEndo) groups.push({lbl:'Endogenous', models:['VAR']});
+  if (hasExo)  groups.push({lbl:'With exogenous (What-if eligible)', models: hasEndo?['VARX']:['ARIMAX','SARIMAX']});
+  let html='';
+  groups.forEach(g=>{
+    html+=`<div class="mp-grouplbl">${g.lbl}</div>`;
+    g.models.forEach(m=>{
+      html+=`<div class="mp-tab ${mpChosenModel===m?'active':''}" onclick="mpSelectModel('${m}',this)">${m}</div>`;
+    });
+  });
+  tabs.innerHTML=html;
+}
+function mpRadioChange(){
+  const isAuto=document.getElementById('mprAuto').checked;
+  document.getElementById('mpAutoNote').style.display=isAuto?'':'none';
+  document.getElementById('mpCustomSection').style.display=isAuto?'none':'';
+}
+function mpSelectModel(m, el){
+  mpChosenModel=m;
+  document.querySelectorAll('.mp-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('mpDesc').textContent=MODEL_DESCS[m]||'';
+}
+function applyMPicker(){
+  const row=ROWS.find(r=>r.id===mpRowId);
+  if (document.getElementById('mprAuto').checked){ row.modelIsAuto=true; row.model=autoModel(row); }
+  else { row.modelIsAuto=false; row.model=mpChosenModel; }
+  refreshRow(mpRowId); closeMPicker();
+}
+function closeMPicker(){ document.getElementById('mpOverlay').classList.remove('on'); }
+
+// ════════════════════════════════════════════════════════════════
+//  GUIDED STEPS  (banner differs by entry mode)
+// ════════════════════════════════════════════════════════════════
+function buildSteps(){
+  const labels = entryMode==='sa'
+    ? ['Add forecast model','Add exogenous factor','Configure scenario','View results']
+    : ['Add forecast model','(Optional) Apply What-if','Set factors & scenario','View results'];
+  document.getElementById('sbSteps').innerHTML = labels.map((l,i)=>
+    `${i>0?'<span class="sb-arr">›</span>':''}<div class="sb-step" id="ss${i+1}"><span class="sb-num" id="ss${i+1}n">${i+1}</span>${l}</div>`
+  ).join('');
+}
+function setStep(i,state){
+  const s=document.getElementById('ss'+i), n=document.getElementById('ss'+i+'n');
+  if (!s) return;
+  s.className='sb-step'+(state?' '+state:'');
+  n.textContent = state==='done' ? '✓' : i;
+}
+function updateSteps(){
+  const hasRows=ROWS.length>0;
+  const wiRow= WI_ROW_ID!==null ? ROWS.find(r=>r.id===WI_ROW_ID) : null;
+  const wiOn=!!wiRow, hasExo= wiRow && wiRow.exo.length>0;
+  if (!hasRows){ setStep(1,'active'); setStep(2,''); setStep(3,''); setStep(4,''); return; }
+  if (!wiOn){
+    setStep(1,'done');
+    setStep(2,'active'); setStep(3,''); setStep(4,'');
+  } else if (!hasExo){
+    setStep(1,'done'); setStep(2,'active'); setStep(3,''); setStep(4,'');
+  } else {
+    setStep(1,'done'); setStep(2,'done'); setStep(3,'active'); setStep(4,'');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  APPLY  →  CHART MODE  /  VIEW MODE
+// ════════════════════════════════════════════════════════════════
+function applyForecast(){
+  closeDialog();
+  initBuilderChart();
+  showToast('Forecast applied — shown on chart');
+}
+function applyAndView(){
+  const row= WI_ROW_ID!==null ? ROWS.find(r=>r.id===WI_ROW_ID) : null;
+  if (!row || row.exo.length===0){ showToast('⚠ Add at least one exogenous factor first'); return; }
+  const ni=document.getElementById(WI().name);
+  row.wi.name=(ni&&ni.value)||'Scenario 1';
+  closeDialog(); closeSAPane();
+  initBuilderChart();
+  openVM();
+}
+
+// ── Y-axis pills (builder axis-config) ──
+function renderYAxis(){
+  const stack=document.getElementById('yAxisStack');
+  if (!stack) return;
+  const pill=(name,role)=>{
+    const tag = role ? `<span class="role ${role}">${role==='target'?'Target':'Exo'}</span>` : '';
+    return `<div class="axis-pill">${name}${tag} <span class="agg">Sum ▾</span><span class="xbtn">×</span></div>`;
+  };
+  let pills=[];
+  if (!ROWS.length){
+    // default demo state mirrors the product: Sales (Target) + Cost (Exo)
+    pills.push(pill('Sales','target'), pill('Cost','exo'));
+  } else {
+    ROWS.forEach(r=> pills.push(pill(r.name, r.id===WI_ROW_ID?'target':null)));
+    // exogenous what-if variables surface as Exo-tagged Y pills (like the product)
+    const wiRow = WI_ROW_ID!==null ? ROWS.find(r=>r.id===WI_ROW_ID) : null;
+    if (wiRow) wiRow.exo.forEach(id=> pills.push(pill(fById(id)?.label||id,'exo')));
+  }
+  stack.innerHTML = pills.join('') + `<div class="axis-drop" style="min-width:200px">+ Add metric</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  WHAT-IF MATH
+// ════════════════════════════════════════════════════════════════
+function pctShape(a, k, H){
+  const v=a.value||0;
+  switch(a.type){
+    case 'flat':       return v;
+    case 'ramp':       return H>1 ? v*(k/(H-1)) : v;
+    case 'percentage': return (Math.pow(1+v/100, k+1)-1)*100; // compounding
+    case 'perPeriod':  return (a.perPeriod && a.perPeriod[k]!=null) ? a.perPeriod[k] : 0;
+  }
+  return 0;
+}
+function scenLineFor(row, adjustments){
+  const s=getSeries(row.name), base=s.baseline;
+  const idx=base.map((v,i)=>v!=null?i:-1).filter(i=>i>=0);
+  const H=idx.length;
+  return base.map((v,i)=>{
+    if (v==null) return null;
+    const k=idx.indexOf(i);
+    let mult=1;
+    Object.entries(adjustments).forEach(([fid,a])=>{ if(a.on!==false) mult += pctShape(a,k,H)/100 * (a.influence ?? fById(fid)?.influence ?? 0.3); });
+    return +(v*mult).toFixed(2);
+  });
+}
+// Build scenario adjustments from a saved scenario (for compare overlay)
+function adjFromSaved(scn, row){
+  const adj={};
+  row.exo.forEach(id=>{ if(scn.adjustments[id]) adj[id]={...scn.adjustments[id], on:true, influence:fById(id)?.influence ?? 0.3}; });
+  return adj;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  BUILDER CHART  (multi-series; only addedToChart rows; + what-if)
+// ════════════════════════════════════════════════════════════════
+function buildChartDatasets(includeCI){
+  const plotted = (ROWS.length?ROWS:[]).filter(r=>r.addedToChart);
+  const ds=[];
+  const legend=[];
+  plotted.forEach((row,ix)=>{
+    const col=PALETTE[row.id%PALETTE.length];
+    const s=getSeries(row.name);
+    if (includeCI && row.wiEnabled && row.confidence!=='None'){
+      ds.push({label:row.name+' CI Upper',data:s.ciU,borderColor:'transparent',backgroundColor:col+'22',borderWidth:0,fill:'+1',pointRadius:0,tension:.3,_kind:'ci'});
+      ds.push({label:row.name+' CI Lower',data:s.ciL,borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,tension:.3,_kind:'ci'});
+    }
+    ds.push({label:row.name,data:s.actuals,borderColor:col,backgroundColor:'transparent',borderWidth:2.4,pointRadius:3,pointBackgroundColor:col,tension:.32,_kind:'actual',_row:row.id});
+    ds.push({label:row.name+' · Forecast',data:s.baseline,borderColor:col,backgroundColor:'transparent',borderWidth:2,borderDash:[5,4],pointRadius:2.5,pointBackgroundColor:col,tension:.32,_kind:'forecast',_row:row.id});
+    legend.push({label:row.name,color:col,dash:false,kind:'actual'});
+    legend.push({label:row.name+' Forecast',color:col,dash:true,kind:'forecast'});
+    if (row.wiEnabled && row.wi && Object.values(row.wi.adjustments).some(a=>a.on!==false)){
+      const scen=scenLineFor(row,row.wi.adjustments);
+      ds.push({label:row.wi.name,data:scen,borderColor:'#e91e63',backgroundColor:'transparent',borderWidth:2.2,borderDash:[4,3],pointRadius:3,pointBackgroundColor:'#e91e63',tension:.32,_kind:'scen',_row:row.id});
+      legend.push({label:'🔀 '+row.wi.name,color:'#e91e63',dash:true,kind:'scen'});
+    }
+  });
+  return {ds,legend};
+}
+function initBuilderChart(){
+  renderYAxis();
+  const ctx=document.getElementById('builderChart').getContext('2d');
+  if (builderChart) builderChart.destroy();
+  const {ds,legend}=buildChartDatasets(false);
+  builderChart=new Chart(ctx,{
+    type:'line',
+    data:{labels:MONTHS,datasets: ds.length?ds:[{label:'Sales',data:getSeries('Sales').actuals,borderColor:'#4285f4',borderWidth:2,pointRadius:3,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+      scales:{x:{grid:{color:'#f5f5f5'},ticks:{font:{size:11},color:'#9e9e9e'}},
+              y:{grid:{color:'#f5f5f5'},ticks:{font:{size:11},color:'#9e9e9e'}}}}
+  });
+  // builder legend
+  const lg=document.getElementById('builderLegend');
+  lg.innerHTML = (legend.length?legend:[{label:'Sales',color:'#4285f4',dash:false}]).map(l=>
+    `<div class="leg-row"><div class="leg-line ${l.dash?'dash':''}" style="${l.dash?'color:':'background:'}${l.color}"></div><span class="leg-lbl">${l.label}</span></div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  VIEW MODE  (single canvas: all series + what-if; legend toggles)
+// ════════════════════════════════════════════════════════════════
+function goVM(){ if(ROWS.length===0){ initBuilderChart(); } openVM(); }
+function editConfigFromVM(){ exitVM(); if(!document.getElementById('saPane').classList.contains('on')) toggleSAPane(); else renderSAPane(); }
+
+function openVM(){
+  document.getElementById('vmScreen').classList.add('active');
+  document.getElementById('builder').style.display='none';
+  const wiRow = WI_ROW_ID!==null ? ROWS.find(r=>r.id===WI_ROW_ID) : null;
+  const badge=document.getElementById('vmBadge');
+  if (wiRow){ badge.className='vm-badge whatif'; badge.textContent='What-if Scenario'; document.getElementById('vmEditCfg').style.display=''; }
+  else { badge.className='vm-badge forecast'; badge.textContent='Forecast'; document.getElementById('vmEditCfg').style.display='none'; }
+
+  renderVMCards(wiRow);
+  renderVMScenBand(wiRow);
+  initVMChart();
+  renderVMLegends(wiRow);
+}
+
+function renderVMCards(wiRow){
+  const cards=document.getElementById('vmCards');
+  const plotted=ROWS.filter(r=>r.addedToChart);
+  let html=`<div class="vm-card"><div class="vm-card-lbl">Forecast Horizon</div>
+      <div class="vm-card-val">${(plotted[0]||ROWS[0])?.length||5} months</div><div class="vm-card-sub">Oct 2026 → Feb 2027</div></div>`;
+  html+=`<div class="vm-card"><div class="vm-card-lbl">Series on canvas</div>
+      <div class="vm-card-val">${plotted.length||0}</div><div class="vm-card-sub">${plotted.map(r=>r.name).join(', ')||'—'}</div></div>`;
+  if (wiRow){
+    const base=getSeries(wiRow.name).baseline.filter(v=>v!=null).slice(-1)[0];
+    const scen=scenLineFor(wiRow,wiRow.wi.adjustments).filter(v=>v!=null).slice(-1)[0];
+    const delta=((scen-base)/base*100).toFixed(1);
+    const up=delta>=0;
+    html+=`<div class="vm-card"><div class="vm-card-lbl">Baseline (end)</div><div class="vm-card-val">${fmtVal(wiRow.name,base)}</div><div class="vm-card-sub">${wiRow.name}</div></div>`;
+    html+=`<div class="vm-card" style="border-color:#ce93d8"><div class="vm-card-lbl">What-if (end)</div><div class="vm-card-val" style="color:#6a1b9a">${fmtVal(wiRow.name,scen)}</div><div class="vm-card-sub" style="color:${up?'#2e7d32':'#c62828'}">${up?'▲':'▼'}${Math.abs(delta)}% vs baseline</div></div>`;
+  }
+  cards.innerHTML=html;
+}
+function fmtVal(name,v){ const c=Y_COLS.find(c=>c.name===name)||{unitPrefix:'',unitSuffix:''}; return `${c.unitPrefix}${Math.round(v)}${c.unitSuffix}`; }
+
+function renderVMScenBand(wiRow){
+  const band=document.getElementById('vmScenBand');
+  if (!wiRow){ band.classList.remove('on'); return; }
+  band.classList.add('on');
+  document.getElementById('vmScenBandTitle').textContent=`"${wiRow.wi.name}" — applied to ${wiRow.name}`;
+  const parts=wiRow.exo.filter(id=>wiRow.wi.adjustments[id]?.on).map(id=>{
+    const a=wiRow.wi.adjustments[id];
+    return `${fById(id).label}: <strong>${typeLbl(a.type)} ${a.type==='perPeriod'?'(per-period)':fmtPct(a.value)}</strong>`;
+  });
+  document.getElementById('vmScenStats').innerHTML = parts.join(' &nbsp;|&nbsp; ') || 'No active adjustments';
+  // compare dropdown
+  const sel=document.getElementById('vmCompareSel');
+  sel.innerHTML='<option value="">— none —</option>'+SAVED_SCENARIOS.map(s=>`<option value="${s.id}" ${vmCompareScn==s.id?'selected':''}>${s.name}</option>`).join('');
+}
+function vmCompareChange(){ vmCompareScn=document.getElementById('vmCompareSel').value; initVMChart(); renderVMLegends(WI_ROW_ID!==null?ROWS.find(r=>r.id===WI_ROW_ID):null); }
+
+let vmDatasetMeta=[]; // parallel to chart datasets for legend toggling
+function initVMChart(){
+  const ctx=document.getElementById('vmChart').getContext('2d');
+  if (vmChartInst) vmChartInst.destroy();
+  const plotted=ROWS.filter(r=>r.addedToChart);
+  const ds=[]; vmDatasetMeta=[];
+  const push=(d,meta)=>{ ds.push(d); vmDatasetMeta.push(meta); };
+
+  plotted.forEach(row=>{
+    const col=PALETTE[row.id%PALETTE.length];
+    const s=getSeries(row.name);
+    if (row.wiEnabled && row.confidence!=='None'){
+      push({label:row.name+' CI↑',data:s.ciU,borderColor:'transparent',backgroundColor:col+'22',borderWidth:0,fill:'+1',pointRadius:0,tension:.3},{group:'ci',key:'ci_'+row.id});
+      push({label:row.name+' CI↓',data:s.ciL,borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,tension:.3},{group:'ci',key:'ci_'+row.id});
+    }
+    push({label:row.name,data:s.actuals,borderColor:col,borderWidth:2.5,pointRadius:3,pointBackgroundColor:col,tension:.35},{group:'series',key:'act_'+row.id,legend:row.name,color:col,dash:false});
+    push({label:row.name+' Forecast',data:s.baseline,borderColor:col,borderWidth:2,borderDash:[5,4],pointRadius:2.5,tension:.35},{group:'series',key:'fc_'+row.id,legend:row.name+' Forecast',color:col,dash:true});
+    if (row.wiEnabled && row.wi){
+      push({label:row.wi.name,data:scenLineFor(row,row.wi.adjustments),borderColor:'#e91e63',borderWidth:2.3,borderDash:[4,3],pointRadius:3,pointBackgroundColor:'#e91e63',tension:.35},{group:'series',key:'scen',legend:'🔀 '+row.wi.name,color:'#e91e63',dash:true});
+    }
+  });
+  // compare overlay
+  const wiRow=WI_ROW_ID!==null?ROWS.find(r=>r.id===WI_ROW_ID):null;
+  if (wiRow && vmCompareScn){
+    const scn=SAVED_SCENARIOS.find(s=>s.id==vmCompareScn);
+    if (scn){
+      const adj=adjFromSaved(scn,wiRow);
+      push({label:'vs '+scn.name,data:scenLineFor(wiRow,adj),borderColor:'#ff9800',borderWidth:2,borderDash:[2,2],pointRadius:2.5,pointBackgroundColor:'#ff9800',tension:.35},{group:'series',key:'cmp',legend:'⟂ '+scn.name+' (compare)',color:'#ff9800',dash:true});
+    }
+  }
+  // factor overlays (hidden by default), scaled to chart range
+  const refMax=Math.max(...plotted.flatMap(r=>getSeries(r.name).actuals.filter(v=>v!=null)),100);
+  const factorSrc = wiRow || plotted[0];
+  if (factorSrc){
+    [...factorSrc.exo,...factorSrc.endo].forEach((id,i)=>{
+      const f=fById(id);
+      const wave=MONTHS.map((_,k)=> +(refMax*(0.4+0.12*Math.sin((k+i)*0.9)+0.03*k)).toFixed(1));
+      push({label:f.label,data:wave,borderColor:f.type==='exo'?'#c62828':'#2e7d32',borderWidth:1.4,borderDash:[1,2],pointRadius:0,tension:.4,hidden:true},{group:'factor',key:'fac_'+id,legend:f.label,color:f.type==='exo'?'#c62828':'#2e7d32',ftype:f.type});
+    });
+  }
+
+  vmChartInst=new Chart(ctx,{type:'line',data:{labels:MONTHS,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,filter:i=>vmDatasetMeta[i.datasetIndex]?.group!=='ci'}},
+      scales:{x:{grid:{color:'#f5f5f5'},ticks:{font:{size:11},color:'#9e9e9e'}},
+              y:{grid:{color:'#f5f5f5'},ticks:{font:{size:11},color:'#9e9e9e'}}}}
+  });
+}
+
+function renderVMLegends(wiRow){
+  const sBox=document.getElementById('vmLegSeries');
+  const fBox=document.getElementById('vmLegFactors');
+  let sHtml='', fHtml='';
+  vmDatasetMeta.forEach((m,i)=>{
+    if (m.group==='series'){
+      const off=vmChartInst.getDatasetMeta(i).hidden || vmChartInst.data.datasets[i].hidden;
+      sHtml+=legItem(i,m,off);
+    }
+  });
+  // CI legend (single)
+  if (wiRow && wiRow.confidence!=='None') sHtml+=`<div class="vm-leg-item on"><div class="vm-leg-ci"></div><span class="vm-leg-lbl">${wiRow.confidence}% Confidence band</span></div>`;
+  vmDatasetMeta.forEach((m,i)=>{
+    if (m.group==='factor'){
+      const ds=vmChartInst.data.datasets[i];
+      const off=ds.hidden;
+      fHtml+=legItem(i,m,off);
+    }
+  });
+  sBox.innerHTML=sHtml||'<div style="font-size:11px;color:#bdbdbd">No series on canvas — add one in More ▸ "Add to your chart".</div>';
+  fBox.innerHTML=fHtml||'<div style="font-size:11px;color:#bdbdbd">No factors selected.</div>';
+}
+function legItem(i,m,off){
+  return `<div class="vm-leg-item ${off?'off':'on'}" onclick="toggleVMDataset(${i})">
+    <div class="vm-leg-chk">${off?'':'✓'}</div>
+    <div class="vm-leg-line ${m.dash?'dash':''}" style="${m.dash?'color:':'background:'}${m.color}"></div>
+    <span class="vm-leg-lbl">${m.legend}</span></div>`;
+}
+function toggleVMDataset(i){
+  const ds=vmChartInst.data.datasets[i];
+  ds.hidden=!ds.hidden;
+  vmChartInst.update();
+  renderVMLegends(WI_ROW_ID!==null?ROWS.find(r=>r.id===WI_ROW_ID):null);
+}
+
+function exitVM(){
+  document.getElementById('vmScreen').classList.remove('active');
+  document.getElementById('builder').style.display='';
+  if (vmChartInst){ vmChartInst.destroy(); vmChartInst=null; }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TOAST + GLOBAL HANDLERS
+// ════════════════════════════════════════════════════════════════
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2800);
+}
+document.addEventListener('click', e=>{
+  document.getElementById('anMenu').classList.remove('open');
+  if (!e.target.closest('#fpPopup') && !e.target.closest('.fc-fp-btn') && !e.target.closest('.wi-add-btn')) closeFP();
+  if (!e.target.closest('#ycPicker') && !e.target.closest('.fd-add-btn')) closeYCPicker();
+  if (!e.target.closest('.more-cell')){ if(lsOpenRowId!==null) closeLS(lsOpenRowId); }
+  if (!e.target.closest('.mp-dialog') && !e.target.closest('.model-change')){
+    if (document.getElementById('mpOverlay').classList.contains('on')) closeMPicker();
+  }
+});
+function toggleMenu(e){ e.stopPropagation(); document.getElementById('anMenu').classList.toggle('open'); }
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderYAxis();
+  initBuilderChart();
+});
+</script>
+</body>
+</html>
