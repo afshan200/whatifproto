@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, ChevronDown, ChevronUp, Shuffle, Lock, AlertTriangle, Trash2, Check, Info, Sparkles } from "lucide-react";
+import { X, ChevronDown, ChevronUp, Shuffle, Lock, AlertTriangle, Trash2, Check, Info, Sparkles, Palette } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -15,10 +15,15 @@ type FactorConfig = {
   rampEnd: number;
   perPeriodValues: Record<string, number>;
   influence: InfluenceLevel;
-  // recommended range for this factor in this scenario
   recommendedMin: number;
   recommendedMax: number;
   addToY?: boolean;
+};
+
+type ScenarioStyle = {
+  legendName: string;
+  color: string;
+  lineStyle: "solid" | "dashed" | "dotted";
 };
 
 type ScenarioDef = {
@@ -27,7 +32,6 @@ type ScenarioDef = {
   description: string;
   emoji: string;
   isSuggested: boolean;
-  // Per-factor overrides; key = factorName
   factorConfigs: Partial<FactorConfig>[];
 };
 
@@ -37,6 +41,7 @@ export type AppliedScenario = {
   id: string;
   name: string;
   factors: FactorConfig[];
+  style?: ScenarioStyle;
 };
 
 interface WhatIfPanelProps {
@@ -52,6 +57,8 @@ interface WhatIfPanelProps {
   forecastModel: string;
   targetName?: string;
   onApplyResults?: (scenarios: AppliedScenario[]) => void;
+  setIndependentCols?: (cols: SelectedFactor[]) => void;
+  availableColumns?: string[];
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -71,7 +78,9 @@ const HISTORICAL_PERIODS = [
   { label: "Apr 25", value: 155, type: "ignore" as const },
 ];
 
-// Suggested scenario templates
+const SCENARIO_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ef4444"];
+
+// Suggested scenario templates (Fallback if no exogenous factors)
 const SUGGESTED_SCENARIOS: ScenarioDef[] = [
   {
     id: "optimistic",
@@ -88,14 +97,6 @@ const SUGGESTED_SCENARIOS: ScenarioDef[] = [
     description: "Modest uplift, reduced risk exposure.",
     isSuggested: true,
     factorConfigs: [{ adjustmentType: "percent", percentValue: 8, recommendedMin: 2, recommendedMax: 15 }],
-  },
-  {
-    id: "aggressive",
-    name: "Aggressive Growth",
-    emoji: "🚀",
-    description: "Maximum factor push; high upside, higher risk.",
-    isSuggested: true,
-    factorConfigs: [{ adjustmentType: "ramp", rampStart: 15, rampEnd: 50, recommendedMin: 10, recommendedMax: 60 }],
   },
 ];
 
@@ -153,7 +154,7 @@ function InfluenceBar({ level }: { level: InfluenceLevel }) {
   );
 }
 
-// ─── Per-Period Inline Editor (inside the panel, no modal) ────────────────────
+// ─── Per-Period Inline Editor ─────────────────────────────────────────────────
 
 function InlinePerPeriodEditor({ factor, onChange }: { factor: FactorConfig; onChange: (f: FactorConfig) => void }) {
   const setVal = (label: string, v: number) =>
@@ -162,7 +163,6 @@ function InlinePerPeriodEditor({ factor, onChange }: { factor: FactorConfig; onC
   return (
     <div className="mt-2">
       <div className="text-[10px] text-gray-400 mb-1.5 font-medium uppercase tracking-wider">Per-period Δ adjustments</div>
-      {/* Historical rows */}
       {HISTORICAL_PERIODS.map((p) => (
         <div key={p.label} className={`flex items-center justify-between py-1.5 border-b border-gray-100 ${p.type === "ignore" ? "bg-yellow-50 px-2 rounded" : ""}`}>
           <span className="flex items-center gap-1.5 text-[12px] text-gray-400">
@@ -173,7 +173,6 @@ function InlinePerPeriodEditor({ factor, onChange }: { factor: FactorConfig; onC
           <span className="text-[12px] text-gray-300">{p.value}K — locked</span>
         </div>
       ))}
-      {/* Forecast rows — editable */}
       {FORECAST_PERIODS.map((p) => {
         const delta = factor.perPeriodValues[p.label] ?? 0;
         const proj = p.baseline + delta;
@@ -202,26 +201,17 @@ function InlinePerPeriodEditor({ factor, onChange }: { factor: FactorConfig; onC
 
 // ─── Factor Adjustment Card ───────────────────────────────────────────────────
 
-function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: FactorConfig) => void }) {
+function FactorCard({ factor, onChange, originalValue }: { factor: FactorConfig; onChange: (f: FactorConfig) => void; originalValue?: number }) {
   const [expanded, setExpanded] = useState(true);
   const update = (patch: Partial<FactorConfig>) => onChange({ ...factor, ...patch });
 
-  const influencePillColors = {
-    High:   "bg-green-50 text-green-700 border-green-200",
-    Medium: "bg-blue-50 text-blue-600 border-blue-200",
-    Low:    "bg-gray-100 text-gray-500 border-gray-200",
-  };
-
-  // Determine slider value & range for current adj type
   const currentVal = factor.adjustmentType === "flat" ? factor.flatValue / 1000
     : factor.adjustmentType === "percent" ? factor.percentValue
     : factor.adjustmentType === "ramp" ? factor.rampStart
     : 0;
 
-  const sliderMin = factor.adjustmentType === "flat" ? factor.recommendedMin / 10
-    : factor.recommendedMin;
-  const sliderMax = factor.adjustmentType === "flat" ? factor.recommendedMax / 10
-    : factor.recommendedMax;
+  const sliderMin = factor.adjustmentType === "flat" ? factor.recommendedMin / 10 : factor.recommendedMin;
+  const sliderMax = factor.adjustmentType === "flat" ? factor.recommendedMax / 10 : factor.recommendedMax;
 
   const onSliderChange = (v: number) => {
     if (factor.adjustmentType === "flat") update({ flatValue: v * 1000 });
@@ -229,7 +219,8 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
     else if (factor.adjustmentType === "ramp") update({ rampStart: v, rampEnd: Math.max(v + 10, factor.rampEnd) });
   };
 
-  // Period delta row values
+  const isTweaked = originalValue !== undefined && Math.abs(currentVal - originalValue) > 0.01;
+
   const deltas = FORECAST_PERIODS.map((p, i) => {
     const proj = computeProjected(p.baseline, factor, p.label, i);
     return proj - p.baseline;
@@ -237,7 +228,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
 
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden mb-3 bg-white">
-      {/* Card header */}
       <div
         className="flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-gray-50/60 transition-colors"
         onClick={() => setExpanded(!expanded)}
@@ -245,17 +235,13 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
         <div className="flex items-center gap-2">
           <span className="text-gray-800 font-semibold text-[13px]">{factor.factorName}</span>
           <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded font-medium border border-yellow-200">Exo</span>
-          <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${influencePillColors[factor.influence]}`}>
-            {factor.influence}
-          </span>
         </div>
         <div className="flex items-center gap-3">
-          {/* Add to Y toggle */}
           <div
             className="flex items-center gap-1.5 mr-2"
             onClick={(e) => { e.stopPropagation(); update({ addToY: !factor.addToY }); }}
           >
-            <span className="text-[10px] text-gray-500 font-medium">Add to Y</span>
+            <span className="text-[10px] text-gray-500 font-medium">Plot on Chart</span>
             <div className={`relative w-6 h-3.5 rounded-full transition-colors ${factor.addToY ? "bg-blue-500" : "bg-gray-300"}`}>
               <div className={`absolute top-[2px] w-2.5 h-2.5 bg-white rounded-full shadow transition-transform ${factor.addToY ? "translate-x-[11px]" : "translate-x-[2px]"}`} />
             </div>
@@ -267,8 +253,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
 
       {expanded && (
         <div className="border-t border-gray-100 px-3 py-3 bg-gray-50/30 space-y-3">
-
-          {/* Adjustment type select */}
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-gray-500 w-[90px] shrink-0">Adjustment type</span>
             <div className="relative flex-1">
@@ -286,7 +270,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
             </div>
           </div>
 
-          {/* Compact period delta strip */}
           {factor.adjustmentType !== "perPeriod" && (
             <div className="overflow-x-auto">
               <table className="w-full text-[11px] border-collapse">
@@ -327,7 +310,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
             </div>
           )}
 
-          {/* Adjustment controls */}
           {(factor.adjustmentType === "flat" || factor.adjustmentType === "percent") && (
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -352,7 +334,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
                 </div>
               </div>
               <div className="relative">
-                {/* Recommended range highlight */}
                 <div
                   className="absolute top-1/2 -translate-y-1/2 h-2 bg-blue-100 rounded"
                   style={{
@@ -372,7 +353,10 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
               </div>
               <div className="flex justify-between text-[10px] text-gray-300 mt-0.5">
                 <span>0</span>
-                <span className="text-blue-400">{sliderMin}–{sliderMax} suggested</span>
+                <span className="text-blue-400">
+                  {sliderMin}–{sliderMax} suggested
+                  {isTweaked && <span className="ml-2 text-gray-400 italic">Original: {originalValue}{factor.adjustmentType === "percent" ? "%" : "K"}</span>}
+                </span>
                 <span>{(sliderMax * 1.5).toFixed(0)}{factor.adjustmentType === "percent" ? "%" : "K"}</span>
               </div>
             </div>
@@ -407,7 +391,6 @@ function FactorCard({ factor, onChange }: { factor: FactorConfig; onChange: (f: 
             </div>
           )}
 
-          {/* Per-period inline editor */}
           {factor.adjustmentType === "perPeriod" && (
             <InlinePerPeriodEditor factor={factor} onChange={onChange} />
           )}
@@ -426,109 +409,146 @@ export default function WhatIfPanel({
   forecastApplied,
   onOpenForecast,
   independentCols,
+  setIndependentCols,
+  availableColumns = [],
   forecastLength,
   ignoreLast,
   forecastModel,
   targetName = "Final Deal Revenue",
   onApplyResults,
 }: WhatIfPanelProps) {
-  // All scenarios (suggested + user-created)
   const [savedScenarios, setSavedScenarios] = useState<ScenarioDef[]>([]);
+  // Up to 2 active scenarios at a time
   const [activeScenarioIds, setActiveScenarioIds] = useState<string[]>([]);
+  // Per-scenario expanded state (accordion)
+  const [expandedScenarioIds, setExpandedScenarioIds] = useState<string[]>([]);
+  // Per-scenario factor configs
+  const [scenarioFactors, setScenarioFactors] = useState<Record<string, FactorConfig[]>>({});
+  // Per-scenario explicit saved tweaks
+  const [savedScenarioTweaks, setSavedScenarioTweaks] = useState<Record<string, FactorConfig[]>>({});
+  // Per-scenario styling
+  const [scenarioStyles, setScenarioStyles] = useState<Record<string, ScenarioStyle>>({});
+  const [styleEditId, setStyleEditId] = useState<string | null>(null);
 
-  // Factor configs for the currently active (primary) scenario
-  const [factors, setFactors] = useState<FactorConfig[]>([]);
-
-  // Save card state
+  const [targetExpanded, setTargetExpanded] = useState(false);
+  const [addFactorOpen, setAddFactorOpen] = useState(false);
   const [saveCardOpen, setSaveCardOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveDesc, setSaveDesc] = useState("");
 
-  // Rebuild default factors when independentCols change
+  // Pending result for View Mode (only applied on explicit Apply)
+  const [pendingApply, setPendingApply] = useState(false);
+
   const influenceLevels: InfluenceLevel[] = ["High", "Medium", "Low"];
+
+  // Reset when independentCols change
   useEffect(() => {
-    setFactors(independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3])));
+    const newFactors = independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
+    setScenarioFactors(prev => {
+      const next = { ...prev };
+      activeScenarioIds.forEach(id => { next[id] = newFactors; });
+      return next;
+    });
     setActiveScenarioIds([]);
+    setExpandedScenarioIds([]);
   }, [independentCols]);
 
-  const allScenarios = [...SUGGESTED_SCENARIOS, ...savedScenarios];
-  const activeScenarioId = activeScenarioIds[0] ?? null;
-  const activeScenario = allScenarios.find((s) => s.id === activeScenarioId) ?? null;
+  const dynamicScenarios: ScenarioDef[] = independentCols.length === 0 ? SUGGESTED_SCENARIOS : [
+    {
+      id: "optimistic-dyn",
+      name: "Aggressive Expansion",
+      emoji: "🚀",
+      description: `Maximum push on ${independentCols.map(c => c.name).join(", ")}. High upside.`,
+      isSuggested: true,
+      factorConfigs: independentCols.map(() => ({ adjustmentType: "percent", percentValue: 20, recommendedMin: 10, recommendedMax: 35 })),
+    },
+    {
+      id: "conservative-dyn",
+      name: "Conservative Approach",
+      emoji: "🛡️",
+      description: `Modest uplift in factors, reduced risk exposure.`,
+      isSuggested: true,
+      factorConfigs: independentCols.map(() => ({ adjustmentType: "percent", percentValue: 8, recommendedMin: 2, recommendedMax: 15 })),
+    }
+  ];
+
+  const allScenarios = [...dynamicScenarios, ...savedScenarios];
+
+  const getFactorsForScenario = (id: string): FactorConfig[] => {
+    return scenarioFactors[id] ?? independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
+  };
+
+  const getStyleForScenario = (id: string, idx: number): ScenarioStyle => {
+    return scenarioStyles[id] ?? {
+      legendName: allScenarios.find(s => s.id === id)?.name ?? `Scenario ${idx + 1}`,
+      color: SCENARIO_COLORS[idx % SCENARIO_COLORS.length],
+      lineStyle: "solid",
+    };
+  };
+
+  const toggleScenarioExpanded = (id: string) => {
+    setExpandedScenarioIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
 
   const selectScenario = (s: ScenarioDef) => {
-    if (viewMode) {
-      if (activeScenarioIds.includes(s.id)) {
-        const newIds = activeScenarioIds.filter(id => id !== s.id);
-        setActiveScenarioIds(newIds);
-        if (newIds.length === 0) {
-          setFactors(independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3])));
-        }
-      } else {
-        const newIds = activeScenarioIds.length < 2 ? [...activeScenarioIds, s.id] : [activeScenarioIds[0], s.id];
-        setActiveScenarioIds(newIds);
-        if (newIds.length === 1 || activeScenarioIds.length === 0) {
-          setSaveName(s.name);
-          const baseFactor = independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
-          setFactors(baseFactor.map((f, i) => applyScenarioToFactor(f, s, i)));
-        }
-      }
+    if (activeScenarioIds.includes(s.id)) {
+      // Deselect
+      setActiveScenarioIds(prev => prev.filter(id => id !== s.id));
+      setExpandedScenarioIds(prev => prev.filter(id => id !== s.id));
     } else {
-      setActiveScenarioIds([s.id]);
-      setSaveName(s.name);
-      // Load preset adjustments per factor
-      const baseFactor = independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
-      setFactors(baseFactor.map((f, i) => applyScenarioToFactor(f, s, i)));
-    }
-  };
-
-  const deselectScenario = () => {
-    setActiveScenarioIds([]);
-    setFactors(independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3])));
-  };
-
-  // Live updates for View Mode
-  useEffect(() => {
-    if (viewMode) {
-      if (activeScenarioIds.length === 0) {
-        // If Custom scenario is being tweaked in view mode
-        const hasAdjustments = factors.some(f => 
-          f.adjustmentType === "flat" ? f.flatValue !== 0 :
-          f.adjustmentType === "percent" ? f.percentValue !== 0 :
-          f.adjustmentType === "ramp" ? f.rampStart !== 0 || f.rampEnd !== 20 :
-          Object.values(f.perPeriodValues).some(v => v !== 0)
-        );
-        if (hasAdjustments || factors.some(f => f.addToY)) {
-          onApplyResults?.([{ id: "custom-live", name: "Custom Scenario", factors }]);
-        } else {
-          onApplyResults?.([]);
-        }
-      } else {
-        const applied = activeScenarioIds.map(id => {
-          const scen = allScenarios.find(s => s.id === id)!;
-          if (id === activeScenarioIds[0]) {
-            return { id: scen.id, name: scen.name, factors };
-          } else {
-            const baseFactor = independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
-            const secFactors = baseFactor.map((f, i) => applyScenarioToFactor(f, scen, i));
-            return { id: scen.id, name: scen.name, factors: secFactors };
-          }
-        });
-        onApplyResults?.(applied);
+      // Select (max 2)
+      const newIds = activeScenarioIds.length < 2
+        ? [...activeScenarioIds, s.id]
+        : [activeScenarioIds[0], s.id];
+      setActiveScenarioIds(newIds);
+      // Expand the newly added scenario
+      if (!expandedScenarioIds.includes(s.id)) {
+        setExpandedScenarioIds(prev => [...prev, s.id]);
+      }
+      // Initialize factors if not already set
+      if (!scenarioFactors[s.id]) {
+        const base = independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
+        const preset = base.map((f, i) => applyScenarioToFactor(f, s, i));
+        setScenarioFactors(prev => ({ ...prev, [s.id]: preset }));
       }
     }
-  }, [factors, activeScenarioIds, viewMode]);
+  };
+
+  const updateScenarioFactors = (id: string, newFactors: FactorConfig[]) => {
+    setScenarioFactors(prev => ({ ...prev, [id]: newFactors }));
+    setPendingApply(true);
+  };
+
+  const updateScenarioStyle = (id: string, patch: Partial<ScenarioStyle>) => {
+    setScenarioStyles(prev => ({
+      ...prev,
+      [id]: { ...getStyleForScenario(id, activeScenarioIds.indexOf(id)), ...patch }
+    }));
+    setPendingApply(true);
+  };
+
+  const saveCurrentTweaks = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const f = scenarioFactors[id];
+    if (f) setSavedScenarioTweaks(prev => ({ ...prev, [id]: f }));
+  };
 
   const saveScenario = () => {
+    const firstActiveFactors = activeScenarioIds[0] ? getFactorsForScenario(activeScenarioIds[0]) : independentCols.map((col, i) => buildDefaultFactor(col, influenceLevels[i % 3]));
     const newS: ScenarioDef = {
       id: `custom-${Date.now()}`,
       name: saveName || "Custom Scenario",
       emoji: "📌",
       description: saveDesc,
       isSuggested: false,
-      factorConfigs: factors.map((f) => ({ ...f })),
+      factorConfigs: firstActiveFactors.map((f) => ({ ...f })),
     };
     setSavedScenarios((prev) => [...prev, newS]);
-    setActiveScenarioIds([newS.id]);
+    setActiveScenarioIds(prev => prev.length < 2 ? [...prev, newS.id] : [prev[0], newS.id]);
+    setExpandedScenarioIds(prev => [...prev, newS.id]);
+    setScenarioFactors(prev => ({ ...prev, [newS.id]: firstActiveFactors }));
     setSaveCardOpen(false);
     setSaveDesc("");
   };
@@ -536,43 +556,48 @@ export default function WhatIfPanel({
   const deleteScenario = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setSavedScenarios((prev) => prev.filter((s) => s.id !== id));
-    if (activeScenarioIds.includes(id)) {
-      const newIds = activeScenarioIds.filter(i => i !== id);
-      setActiveScenarioIds(newIds);
-      if (newIds.length === 0) deselectScenario();
-    }
+    setActiveScenarioIds(prev => prev.filter(i => i !== id));
+    setExpandedScenarioIds(prev => prev.filter(i => i !== id));
   };
 
-  const hasAdjustments = factors.some(
-    (f) =>
+  const buildAppliedScenarios = (): AppliedScenario[] => {
+    return activeScenarioIds.map((id, idx) => ({
+      id,
+      name: allScenarios.find(s => s.id === id)?.name ?? id,
+      factors: getFactorsForScenario(id),
+      style: getStyleForScenario(id, idx),
+    }));
+  };
+
+  const applyResults = () => {
+    onApplyResults?.(buildAppliedScenarios());
+    setPendingApply(false);
+    if (!viewMode) onClose();
+  };
+
+  // Live updates for Edit Mode (immediate apply, no explicit button needed in edit mode)
+  useEffect(() => {
+    if (!viewMode && activeScenarioIds.length > 0) {
+      onApplyResults?.(buildAppliedScenarios());
+    }
+  }, [scenarioFactors, activeScenarioIds, viewMode]);
+
+  const hasAdjustments = activeScenarioIds.some(id => {
+    const facs = getFactorsForScenario(id);
+    return facs.some(f =>
       (f.adjustmentType === "flat" && f.flatValue !== 0) ||
       (f.adjustmentType === "percent" && f.percentValue !== 0) ||
       (f.adjustmentType === "ramp" && (f.rampStart !== 0 || f.rampEnd !== 0)) ||
-      (f.adjustmentType === "perPeriod" && Object.values(f.perPeriodValues).some((v) => v !== 0))
-  );
-
-  const captureText = factors
-    .filter(
-      (f) =>
-        (f.adjustmentType === "flat" && f.flatValue !== 0) ||
-        (f.adjustmentType === "percent" && f.percentValue !== 0) ||
-        (f.adjustmentType === "ramp" && f.rampStart !== 0) ||
-        f.adjustmentType === "perPeriod"
-    )
-    .map((f) =>
-      f.adjustmentType === "flat" ? `${f.factorName}: Flat +${(f.flatValue / 1000).toFixed(1)}K`
-        : f.adjustmentType === "percent" ? `${f.factorName}: +${f.percentValue}%`
-        : f.adjustmentType === "ramp" ? `${f.factorName}: Ramp ${f.rampStart}→${f.rampEnd}%`
-        : `${f.factorName}: Per period`
-    )
-    .join(", ");
+      (f.adjustmentType === "perPeriod" && Object.values(f.perPeriodValues).some(v => v !== 0))
+    );
+  });
 
   if (!open) return null;
 
   // ── Empty State ──────────────────────────────────────────────────────────────
   if (!forecastApplied) {
     return (
-      <div className="fixed inset-y-0 right-0 w-[400px] bg-white shadow-[-4px_0_20px_rgba(0,0,0,0.07)] z-50 flex flex-col border-l border-gray-200">
+      <div className="w-[400px] shrink-0 bg-white shadow-[-4px_0_20px_rgba(0,0,0,0.07)] flex flex-col border-l border-gray-200">
         <div className="px-5 py-4 border-b border-gray-200 flex justify-between items-center">
           <div className="flex items-center gap-2.5">
             <Shuffle size={15} className="text-gray-500" />
@@ -601,13 +626,11 @@ export default function WhatIfPanel({
           </button>
           <div className="flex items-center gap-2 text-[11px] text-gray-400">
             {["Add forecast", "Add exo factor", "Configure", "View"].map((step, i) => (
-              <>
-                <span key={step} className="flex items-center gap-1">
-                  <span className="text-blue-500 font-semibold bg-blue-50 rounded-full w-4 h-4 flex items-center justify-center text-[10px]">{i + 1}</span>
-                  {step}
-                </span>
-                {i < 3 && <span className="text-gray-300">›</span>}
-              </>
+              <span key={step} className="flex items-center gap-1.5">
+                <span className="text-blue-500 font-semibold bg-blue-50 rounded-full w-4 h-4 flex items-center justify-center text-[10px]">{i + 1}</span>
+                <span>{step}</span>
+                {i < 3 && <span className="text-gray-300 ml-1">›</span>}
+              </span>
             ))}
           </div>
         </div>
@@ -623,7 +646,7 @@ export default function WhatIfPanel({
 
   // ── Active State ─────────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-y-0 right-0 w-[440px] bg-white shadow-[-4px_0_20px_rgba(0,0,0,0.07)] z-50 flex flex-col border-l border-gray-200">
+    <div className="w-[440px] shrink-0 bg-white shadow-[-4px_0_20px_rgba(0,0,0,0.07)] flex flex-col border-l border-gray-200">
 
       {/* Header */}
       <div className="px-5 py-3.5 border-b border-gray-200 flex justify-between items-center shrink-0">
@@ -634,21 +657,31 @@ export default function WhatIfPanel({
             <p className="text-gray-400 text-[11px] mt-0.5">Scenario simulation · {targetName}</p>
           </div>
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-          <X size={18} />
-        </button>
+        <div className="flex items-center gap-2">
+          {viewMode && activeScenarioIds.length > 0 && (
+            <span className="text-[10px] text-gray-400">Select up to 2 scenarios</span>
+          )}
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <X size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto">
 
-        {/* ── 1. Target Details ───────────────────────────────────── */}
+        {/* ── 1. Target Details ─────────────────────────── */}
         <div className="px-5 py-4 border-b border-gray-100">
           <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-2.5">Target</div>
-          <div className="flex items-start justify-between">
+          <div
+            className="flex items-start justify-between cursor-pointer group"
+            onClick={() => setTargetExpanded(!targetExpanded)}
+          >
             <div>
-              <div className="text-[13px] text-gray-800 font-semibold">{targetName}</div>
-              <div className="text-[11px] text-gray-400 mt-0.5">
+              <div className="text-[13px] text-gray-800 font-semibold group-hover:text-blue-600 transition-colors flex items-center gap-1">
+                {targetExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {targetName}
+              </div>
+              <div className="text-[11px] text-gray-400 mt-0.5 ml-4">
                 {forecastModel} · {forecastLength} period(s) ahead · ignore last {ignoreLast}
               </div>
             </div>
@@ -661,66 +694,286 @@ export default function WhatIfPanel({
               )}
             </div>
           </div>
+
+          {targetExpanded && (
+            <div className="mt-3 pt-3 border-t border-gray-100 pl-4">
+              {independentCols.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Exogenous Factors</div>
+                  {independentCols.map((c, i) => (
+                    <div key={i} className="text-[12px] text-gray-700 flex items-center gap-1.5 justify-between group/factor">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1 py-0.5 rounded font-medium border border-yellow-200">Exo</span>
+                        {c.name}
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIndependentCols?.(independentCols.filter((_, idx) => idx !== i));
+                        }}
+                        className="opacity-0 group-hover/factor:opacity-100 transition-opacity text-gray-300 hover:text-red-500 p-0.5"
+                        title="Remove factor"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="relative mt-1">
+                    <button onClick={() => setAddFactorOpen(!addFactorOpen)} className="text-[11px] text-blue-500 font-medium hover:underline flex items-center gap-1">
+                      + Add Factors
+                    </button>
+                    {addFactorOpen && (
+                      <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded shadow-lg p-2 w-[160px]">
+                        {availableColumns.filter(c => !independentCols.find(ic => ic.name === c)).map(c => (
+                          <button
+                            key={c}
+                            onClick={() => { setIndependentCols?.([...independentCols, { name: c, agg: "Sum" }]); setAddFactorOpen(false); }}
+                            className="block w-full text-left px-2 py-1.5 text-[11px] text-gray-700 hover:bg-gray-50 rounded"
+                          >
+                            {c}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">No Exogenous Factors</div>
+                  <div className="relative">
+                    <button onClick={() => setAddFactorOpen(!addFactorOpen)} className="text-[11px] text-blue-500 font-medium hover:underline flex items-center gap-1">
+                      + Add Factors
+                    </button>
+                    {addFactorOpen && (
+                      <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded shadow-lg p-2 w-[160px]">
+                        {availableColumns.map(c => (
+                          <button
+                            key={c}
+                            onClick={() => { setIndependentCols?.([...independentCols, { name: c, agg: "Sum" }]); setAddFactorOpen(false); }}
+                            className="block w-full text-left px-2 py-1.5 text-[11px] text-gray-700 hover:bg-gray-50 rounded"
+                          >
+                            {c}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* ── 2. Scenarios (immediately after Target) ─────────────── */}
+        {/* ── 2. Scenarios — Accordion layout ───────────── */}
         <div className="px-5 py-4 border-b border-gray-100">
           <div className="flex items-center justify-between mb-3">
-            <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Scenarios</div>
+            <div className="flex items-center gap-2">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Scenarios</div>
+              {viewMode && (
+                <span className="text-[10px] bg-blue-50 text-blue-500 border border-blue-200 px-1.5 py-0.5 rounded">
+                  {activeScenarioIds.length}/2 selected
+                </span>
+              )}
+            </div>
             <button className="text-gray-300 hover:text-gray-500">
               <Info size={12} />
             </button>
           </div>
 
-          {/* Scenario chips */}
           <div className="flex flex-col gap-2 mb-3">
-            {/* Saved Custom Scenarios */}
-            {savedScenarios.map((s) => {
+            {allScenarios.map((s) => {
               const isSelected = activeScenarioIds.includes(s.id);
               const isPrimary = activeScenarioIds[0] === s.id;
+              const scenarioIndex = activeScenarioIds.indexOf(s.id);
+              const isExpanded = expandedScenarioIds.includes(s.id);
+              const style = getStyleForScenario(s.id, scenarioIndex >= 0 ? scenarioIndex : 0);
+              const factors = getFactorsForScenario(s.id);
+              const hasSavedTweaks = !!savedScenarioTweaks[s.id];
+              const hasTweaks = isSelected && JSON.stringify(factors) !== JSON.stringify(
+                independentCols.map((col, i) => applyScenarioToFactor(buildDefaultFactor(col, influenceLevels[i % 3]), s, i))
+              );
+
               return (
                 <div
                   key={s.id}
-                  onClick={() => selectScenario(s)}
-                  className={`border rounded-lg p-3 cursor-pointer transition-all group ${
+                  className={`border rounded-lg overflow-hidden transition-all group ${
                     isSelected
-                      ? "border-blue-500 bg-blue-50 shadow-sm"
-                      : "border-gray-200 bg-white hover:border-blue-300 hover:shadow-sm"
+                      ? "border-blue-400 shadow-sm"
+                      : "border-gray-200 bg-white hover:border-blue-200 hover:shadow-sm"
                   }`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-sm">{s.emoji}</span>
-                      <span className="font-semibold text-[13px] text-gray-800">{s.name}</span>
-                      {isSelected && viewMode && activeScenarioIds.length > 1 && (
-                        <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 rounded">{isPrimary ? "Primary" : "Secondary"}</span>
-                      )}
-                    </div>
-                    <div className="flex gap-1.5">
-                      {isSelected && !viewMode && (
-                        <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
-                          <Check size={10} className="text-white" />
+                  {/* Scenario Card Header */}
+                  <div
+                    className={`p-3 cursor-pointer ${isSelected ? "bg-blue-50" : "bg-white"}`}
+                    onClick={() => selectScenario(s)}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">{s.emoji}</span>
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-[13px] text-gray-800">{s.name}</span>
+                            {isSelected && (
+                              <span
+                                className="inline-block w-2.5 h-2.5 rounded-full"
+                                style={{ backgroundColor: style.color }}
+                              />
+                            )}
+                            {isSelected && activeScenarioIds.length > 1 && (
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${isPrimary ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}>
+                                {isPrimary ? "S1" : "S2"}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-gray-500 leading-snug mt-0.5">{s.description}</p>
                         </div>
-                      )}
-                      {isSelected && viewMode && (
-                        <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
-                          <span className="text-[10px] text-white font-bold">{activeScenarioIds.indexOf(s.id) + 1}</span>
-                        </div>
-                      )}
-                      <button 
-                        onClick={(e) => deleteScenario(s.id, e)}
-                        className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Delete scenario"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 ml-2">
+                        {isSelected && (
+                          <>
+                            {/* Style toggle */}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setStyleEditId(styleEditId === s.id ? null : s.id); }}
+                              className="text-gray-400 hover:text-blue-500 p-0.5"
+                              title="Edit style"
+                            >
+                              <Palette size={13} />
+                            </button>
+                            {/* Expand adjustments */}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); toggleScenarioExpanded(s.id); }}
+                              className="text-gray-400 hover:text-gray-600 p-0.5"
+                            >
+                              {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            </button>
+                          </>
+                        )}
+                        {!s.isSuggested && (
+                          <button
+                            onClick={(e) => deleteScenario(s.id, e)}
+                            className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-0.5"
+                            title="Delete scenario"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                        {!isSelected && (
+                          <div className="w-4 h-4 rounded-full border-2 border-gray-300 group-hover:border-blue-400 transition-colors" />
+                        )}
+                        {isSelected && (
+                          <div className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
+                            <Check size={9} className="text-white" />
+                          </div>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Save status row */}
+                    {isSelected && (
+                      <div className="mt-2 pt-1.5 border-t border-blue-100 flex items-center justify-between">
+                        {hasSavedTweaks ? (
+                          <span className="text-[10px] text-green-600 flex items-center gap-1"><Check size={9} /> Adjustments saved</span>
+                        ) : hasTweaks ? (
+                          <span className="text-[10px] text-amber-500 italic">Unsaved changes</span>
+                        ) : (
+                          <span className="text-[10px] text-gray-300">Default config</span>
+                        )}
+                        <button
+                          onClick={(e) => saveCurrentTweaks(s.id, e)}
+                          className="text-[10px] px-2 py-0.5 rounded bg-blue-500 text-white hover:bg-blue-600 font-medium"
+                        >
+                          {hasSavedTweaks ? "Update" : "Save"}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[11px] text-gray-500 leading-snug">{s.description}</p>
+
+                  {/* Style editor */}
+                  {isSelected && styleEditId === s.id && (
+                    <div className="border-t border-blue-100 px-3 py-2.5 bg-white space-y-2">
+                      <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">Styling</div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-gray-500 w-24 shrink-0">Legend name</span>
+                        <input
+                          type="text"
+                          value={style.legendName}
+                          onChange={(e) => updateScenarioStyle(s.id, { legendName: e.target.value })}
+                          className="flex-1 border border-gray-200 rounded px-2 py-1 text-[11px] text-gray-700 outline-none focus:border-blue-400"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-gray-500 w-24 shrink-0">Line color</span>
+                        <div className="flex gap-1.5">
+                          {SCENARIO_COLORS.map(c => (
+                            <button
+                              key={c}
+                              onClick={(e) => { e.stopPropagation(); updateScenarioStyle(s.id, { color: c }); }}
+                              className={`w-5 h-5 rounded-full border-2 transition-all ${style.color === c ? "border-gray-700 scale-110" : "border-transparent"}`}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={style.color}
+                            onChange={(e) => { updateScenarioStyle(s.id, { color: e.target.value }); }}
+                            className="w-5 h-5 rounded cursor-pointer border border-gray-200"
+                            title="Custom color"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-gray-500 w-24 shrink-0">Line style</span>
+                        <div className="flex gap-1.5">
+                          {(["solid", "dashed", "dotted"] as const).map(ls => (
+                            <button
+                              key={ls}
+                              onClick={(e) => { e.stopPropagation(); updateScenarioStyle(s.id, { lineStyle: ls }); }}
+                              className={`px-2 py-0.5 rounded text-[10px] border transition-colors ${style.lineStyle === ls ? "bg-blue-500 text-white border-blue-500" : "bg-white text-gray-600 border-gray-200 hover:border-blue-300"}`}
+                            >
+                              {ls}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Accordion: Factor Adjustments */}
+                  {isSelected && isExpanded && (
+                    <div className="border-t border-gray-100 px-3 py-3 bg-gray-50/40">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Factor Adjustments</div>
+                        <span className="text-[10px] text-gray-400">{factors.length} variable(s)</span>
+                      </div>
+                      {factors.length === 0 ? (
+                        <div className="border border-dashed border-gray-200 rounded-lg py-4 text-center">
+                          <p className="text-[12px] text-gray-400">No exogenous factors configured.</p>
+                        </div>
+                      ) : (
+                        factors.map((f, i) => {
+                          const baseF = independentCols[i] ? buildDefaultFactor(independentCols[i], influenceLevels[i % 3]) : null;
+                          const originalFactor = baseF ? applyScenarioToFactor(baseF, s, i) : undefined;
+                          const originalValue = originalFactor
+                            ? (originalFactor.adjustmentType === "percent" ? originalFactor.percentValue : originalFactor.flatValue / 1000)
+                            : undefined;
+                          return (
+                            <FactorCard
+                              key={f.factorName}
+                              factor={{ ...f, addToY: f.addToY ?? true }}
+                              originalValue={originalValue}
+                              onChange={(updated) => updateScenarioFactors(s.id, factors.map((x, idx) => idx === i ? updated : x))}
+                            />
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
-            {/* Create custom scenario chip */}
+
+            {/* Create custom scenario */}
             <button
               onClick={() => { setSaveCardOpen(!saveCardOpen); setSaveName("My Scenario"); }}
               className={`flex items-center justify-center gap-1 text-[12px] px-3 py-2 rounded-lg border border-dashed transition-colors ${
@@ -734,7 +987,6 @@ export default function WhatIfPanel({
             </button>
           </div>
 
-          {/* Save / Create custom scenario card */}
           {saveCardOpen && (
             <div className="border border-gray-200 rounded-lg p-3.5 bg-gray-50 mt-2">
               <div className="text-[12px] font-semibold text-gray-700 mb-2.5">Create custom scenario</div>
@@ -752,9 +1004,6 @@ export default function WhatIfPanel({
                 rows={2}
                 className="w-full border border-gray-200 rounded px-2.5 py-1.5 text-[12px] text-gray-500 mb-2 outline-none focus:border-blue-400 bg-white resize-none"
               />
-              {captureText && (
-                <p className="text-[10px] text-gray-400 mb-2">Captures → {captureText}</p>
-              )}
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => { setSaveCardOpen(false); setSaveDesc(""); }}
@@ -773,32 +1022,7 @@ export default function WhatIfPanel({
           )}
         </div>
 
-        {/* ── 3. Factor Adjustments (only when a scenario is active) ── */}
-        {activeScenarioIds.length > 0 && (
-          <div className="px-5 py-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Factor Adjustments</div>
-              <span className="text-[10px] text-gray-400">{factors.length} variable(s)</span>
-            </div>
-
-            {factors.length === 0 ? (
-              <div className="border border-dashed border-gray-200 rounded-lg py-6 text-center">
-                <p className="text-[13px] text-gray-400">No exogenous factors configured.</p>
-                <p className="text-[12px] text-gray-300 mt-1">Add independent factors in the Forecast dialog.</p>
-              </div>
-            ) : (
-              factors.map((f, i) => (
-                <FactorCard
-                  key={f.factorName}
-                  factor={{...f, addToY: f.addToY ?? true}}
-                  onChange={(updated) => setFactors((prev) => prev.map((x, idx) => idx === i ? updated : x))}
-                />
-              ))
-            )}
-          </div>
-        )}
-
-        {/* Prompt to select a scenario if none active */}
+        {/* Prompt when nothing selected */}
         {activeScenarioIds.length === 0 && (
           <div className="px-5 py-8 text-center">
             <Sparkles size={20} className="text-gray-300 mx-auto mb-2" />
@@ -806,36 +1030,29 @@ export default function WhatIfPanel({
             <p className="text-[11px] text-gray-300 mt-1">Each scenario defines factor adjustments and recommended ranges.</p>
           </div>
         )}
-
       </div>
 
-      {/* Footer (Hidden in View Mode) */}
-      {!viewMode && (
-        <div className="px-5 py-3 border-t border-gray-200 bg-white flex justify-between items-center shrink-0">
-          <span className="text-gray-400 text-[12px]">
-            {activeScenarioIds.length > 0 || hasAdjustments
-              ? `${factors.filter(f => f.addToY).length} factor(s) included`
-              : "Adjust factors above"}
-          </span>
-          <button
-            disabled={!hasAdjustments}
-            onClick={() => {
-              const applied = activeScenarioIds.length > 0 
-                ? activeScenarioIds.map(id => ({ id, name: allScenarios.find(s => s.id === id)!.name, factors }))
-                : [{ id: "custom", name: "Custom Scenario", factors }];
-              onApplyResults?.(applied);
-              onClose();
-            }}
-            className={`px-4 py-2 rounded text-[12px] font-medium transition-colors ${
-              hasAdjustments
-                ? "bg-blue-500 hover:bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-            }`}
-          >
-            Apply &amp; View Results →
-          </button>
-        </div>
-      )}
+      {/* Footer */}
+      <div className="px-5 py-3 border-t border-gray-200 bg-white flex justify-between items-center shrink-0">
+        <span className="text-gray-400 text-[12px]">
+          {activeScenarioIds.length > 0
+            ? `${activeScenarioIds.length} scenario(s) active`
+            : "Select a scenario to begin"}
+        </span>
+        <button
+          disabled={activeScenarioIds.length === 0 && !hasAdjustments}
+          onClick={applyResults}
+          className={`px-4 py-2 rounded text-[12px] font-medium transition-colors ${
+            activeScenarioIds.length > 0 || hasAdjustments
+              ? viewMode && pendingApply
+                ? "bg-orange-500 hover:bg-orange-600 text-white animate-pulse"
+                : "bg-blue-500 hover:bg-blue-600 text-white"
+              : "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+          }`}
+        >
+          {viewMode ? (pendingApply ? "Apply Changes →" : "Apply →") : "Apply & View Results →"}
+        </button>
+      </div>
     </div>
   );
 }
